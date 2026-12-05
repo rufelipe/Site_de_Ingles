@@ -776,7 +776,7 @@ class AppHandler(BaseHTTPRequestHandler):
             if path == "/api/games/content" and method == "GET":
                 if user["role"] != "student":
                     return self.send_json(403, {"error": "Área exclusiva do aluno."})
-                lesson_rows = db.execute("SELECT id,title,description,level,completed,created_at FROM lessons WHERE student_id=%s ORDER BY created_at ASC", (user["id"],)).fetchall()
+                lesson_rows = db.execute("SELECT id,title,description,level,lesson_number,completed,created_at FROM lessons WHERE student_id=%s ORDER BY created_at ASC", (user["id"],)).fetchall()
                 lessons_payload = []
                 for lesson_row in lesson_rows:
                     lesson_item = dict(lesson_row)
