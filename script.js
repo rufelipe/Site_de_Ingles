@@ -3,6 +3,16 @@ const roleDescription = document.getElementById('role-description');
 const loginForm = document.getElementById('login-form');
 const loginInput = document.getElementById('login');
 const passwordInput = document.getElementById('password');
+const toggleLoginPassword = document.getElementById('toggle-login-password');
+toggleLoginPassword?.addEventListener('click', () => {
+  const visible = passwordInput.type === 'password';
+  passwordInput.type = visible ? 'text' : 'password';
+  toggleLoginPassword.innerHTML = visible
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 10.6a2 2 0 002.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0112 5c6.4 0 10 7 10 7a15.7 15.7 0 01-3.2 3.8M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7c1.2 0 2.3-.2 3.3-.6"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  toggleLoginPassword.setAttribute('aria-label', visible ? 'Ocultar senha' : 'Mostrar senha');
+  toggleLoginPassword.setAttribute('aria-pressed', String(visible));
+});
 const formMessage = document.getElementById('form-message');
 const helpNote = document.getElementById('help-note');
 const loginPage = document.querySelector('.login-page');
@@ -550,6 +560,7 @@ roleButtons.forEach((button) => {
       ? 'Entre para acessar sua área de professor.'
       : 'Entre para continuar sua jornada de aprendizado.';
     helpNote.hidden = selectedRole === 'professor';
+    passwordInput.maxLength = selectedRole === 'aluno' ? 6 : 80;
     formMessage.textContent = '';
   });
 });
