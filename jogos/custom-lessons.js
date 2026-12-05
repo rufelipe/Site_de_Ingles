@@ -1,7 +1,7 @@
 (() => {
   const root = document.getElementById('assigned-lessons-list');
   if (!root) return;
-  const types = [['translate','1. Translate'],['create_sentence','2. Create a Sentence'],['unscramble','3. Unscramble'],['match_words','4. Match the Words'],['grammar_quiz','5. Grammar Quiz'],['listening','6. Listening'],['word_search','7. Word Search']];
+  const types = [['translate','1. Translate'],['create_sentence','2. Create a Sentence'],['unscramble','3. Unscramble'],['grammar_quiz','5. Grammar Quiz'],['listening','6. Listening'],['word_search','7. Word Search']];
   const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm = v => String(v||'').trim().toLocaleLowerCase('pt-BR').replace(/[.!?]+$/,'').replace(/\s+/g,' ');
   const api = async (url,options={}) => { const r=await fetch(url,{credentials:'same-origin',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}}); const d=await r.json(); if(!r.ok) throw new Error(d.error||'Falha na operação.'); return d; };
