@@ -171,15 +171,17 @@
       const unscramble = lines('gameUnscramble').map((sentence) => ({ sentence }));
       const matchWords = pairs('gameMatch', 2, 'Match the Words').map(([word, meaning]) => ({ word, meaning }));
       const grammarQuiz = pairs('gameGrammar', 4, 'Grammar Quiz').map(([prompt, options, answer, explanation]) => ({ prompt, choices: options.split(';').map((v) => v.trim()).filter(Boolean), answer, explanation }));
-      if (translate.length && translate.length !== 3) throw new Error('Translate precisa ter exatamente 3 frases.');
-      if (createSentence.length && createSentence.length !== 3) throw new Error('Create a Sentence precisa ter exatamente 3 desafios.');
-      if (unscramble.length && unscramble.length !== 3) throw new Error('Unscramble precisa ter exatamente 3 frases.');
-      if (matchWords.length && matchWords.length !== 5) throw new Error('Match the Words precisa ter exatamente 5 pares.');
-      if (grammarQuiz.length && (grammarQuiz.length !== 5 || grammarQuiz.some((q) => q.choices.length !== 4 || !q.choices.includes(q.answer)))) throw new Error('Grammar Quiz precisa ter 5 perguntas, 4 opções e a resposta correta em cada uma.');
+      if (translate.length !== 3) throw new Error('Translate precisa ter exatamente 3 frases.');
+      if (createSentence.length !== 3) throw new Error('Create a Sentence precisa ter exatamente 3 desafios.');
+      if (unscramble.length !== 3) throw new Error('Unscramble precisa ter exatamente 3 frases.');
+      if (matchWords.length !== 5) throw new Error('Match the Words precisa ter exatamente 5 pares.');
+      if (grammarQuiz.length !== 5 || grammarQuiz.some((q) => q.choices.length !== 4 || !q.choices.includes(q.answer))) throw new Error('Grammar Quiz precisa ter 5 perguntas, 4 opções e a resposta correta em cada uma.');
       const wordList = String(data.get('gameWordSearch') || '').split(',').map((v) => v.trim().toUpperCase()).filter(Boolean);
       if (wordList.some((word) => !/^[A-Z]{2,12}$/.test(word))) throw new Error('No caça-palavras, use palavras de 2 a 12 letras, sem acentos ou espaços.');
+      if (!wordList.length) throw new Error('Informe ao menos uma palavra para o caça-palavras.');
       if (wordList.length > 12) throw new Error('O caça-palavras aceita até 12 palavras por aula.');
       const listeningText = String(data.get('gameListening') || '').trim();
+      if (!listeningText) throw new Error('Preencha o texto da atividade Listening.');
       const games = {
         translate: translate.length ? translate : null,
         create_sentence: createSentence.length ? createSentence : null,
