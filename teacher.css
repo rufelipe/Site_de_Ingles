@@ -183,3 +183,12 @@ body[data-view="teacher"] { color-scheme:dark; background:#08070b; }
 .teacher-game-fields{min-width:0;display:grid;gap:12px}
 .teacher-game-fields .teacher-field{scroll-margin-top:20px}
 @media(max-width:760px){.teacher-game-editor{grid-template-columns:1fr}.teacher-game-nav{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.teacher-release-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:14px; padding:15px 0; border-bottom:1px solid var(--teacher-border); }
+.teacher-release-row:last-child { border-bottom:0; }
+.teacher-release-row p { margin:5px 0 0; }
+.teacher-release-check { display:flex; align-items:center; gap:8px; color:var(--teacher-text); font-size:12px; font-weight:700; cursor:pointer; }
+.teacher-release-check input { width:18px; height:18px; accent-color:var(--teacher-accent); }
+.teacher-release-status { color:var(--teacher-muted); font-size:11px; font-weight:700; }
+.teacher-release-status.is-released { color:#69d69a; }
+@media(max-width:650px) { .teacher-release-row { grid-template-columns:1fr; align-items:start; gap:8px; } }
