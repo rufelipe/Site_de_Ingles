@@ -90,6 +90,7 @@ def initialize():
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_number INTEGER NOT NULL DEFAULT 0")
+        db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_group_id TEXT NOT NULL DEFAULT ''")
         db.execute("""CREATE TABLE IF NOT EXISTS lesson_audit (
             id TEXT PRIMARY KEY, lesson_id TEXT NOT NULL, student_id TEXT NOT NULL,
             lesson_title TEXT NOT NULL, action TEXT NOT NULL,
@@ -566,17 +567,22 @@ class AppHandler(BaseHTTPRequestHandler):
                 allowed = ("translate", "create_sentence", "unscramble", "match_words", "grammar_quiz", "listening", "word_search")
                 if not isinstance(games, dict) or len(json.dumps(games, ensure_ascii=False)) > 200000:
                     return self.send_json(400, {"error": "Conteúdo dos jogos inválido ou muito grande."})
-                for game_type in allowed:
-                    payload = games.get(game_type)
-                    if payload is None:
-                        db.execute("DELETE FROM lesson_game_content WHERE lesson_id=%s AND game_type=%s", (lesson_id, game_type))
-                        continue
-                    if not isinstance(payload, (dict, list)):
-                        return self.send_json(400, {"error": "Formato de atividade inválido: " + game_type})
-                    db.execute("""INSERT INTO lesson_game_content(lesson_id,game_type,payload,updated_by,updated_at)
-                        VALUES(%s,%s,%s,%s,CURRENT_TIMESTAMP)
-                        ON CONFLICT(lesson_id,game_type) DO UPDATE SET payload=excluded.payload,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP""",
-                        (lesson_id, game_type, json.dumps(payload, ensure_ascii=False), staff["id"]))
+                group_row = db.execute("SELECT lesson_group_id FROM lessons WHERE id=%s", (lesson_id,)).fetchone()
+                target_lessons = [lesson_id]
+                if group_row and group_row["lesson_group_id"]:
+                    target_lessons = [row["id"] for row in db.execute("SELECT id FROM lessons WHERE lesson_group_id=%s", (group_row["lesson_group_id"],)).fetchall()]
+                for target_id in target_lessons:
+                    for game_type in allowed:
+                        payload = games.get(game_type)
+                        if payload is None:
+                            db.execute("DELETE FROM lesson_game_content WHERE lesson_id=%s AND game_type=%s", (target_id, game_type))
+                            continue
+                        if not isinstance(payload, (dict, list)):
+                            return self.send_json(400, {"error": "Formato de atividade inválido: " + game_type})
+                        db.execute("""INSERT INTO lesson_game_content(lesson_id,game_type,payload,updated_by,updated_at)
+                            VALUES(%s,%s,%s,%s,CURRENT_TIMESTAMP)
+                            ON CONFLICT(lesson_id,game_type) DO UPDATE SET payload=excluded.payload,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP""",
+                            (target_id, game_type, json.dumps(payload, ensure_ascii=False), staff["id"]))
                 return self.send_json(200, {"saved": True})
 
             if path == "/api/games/custom-attempt" and method == "POST":
@@ -857,9 +863,10 @@ class AppHandler(BaseHTTPRequestHandler):
                 if not title or not students:
                     return self.send_json(400, {"error": "Informe o título e pelo menos um aluno válido."})
                 created = []
+                lesson_group_id = uuid.uuid4().hex
                 for student in students:
                     lesson_id = uuid.uuid4().hex
-                    db.execute("INSERT INTO lessons(id,student_id,title,description,level,release_day,created_by,lesson_number) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)", (lesson_id, student["id"], title, str(data.get("description", "")).strip()[:12000], str(data.get("level", "")), int(data.get("releaseDay", 0)), staff["id"], max(1, int(data.get("lessonNumber", 1)))))
+                    db.execute("INSERT INTO lessons(id,student_id,title,description,level,release_day,created_by,lesson_number,lesson_group_id) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)", (lesson_id, student["id"], title, str(data.get("description", "")).strip()[:12000], str(data.get("level", "")), int(data.get("releaseDay", 0)), staff["id"], max(1, int(data.get("lessonNumber", 1))), lesson_group_id))
                     db.execute("INSERT INTO lesson_audit(id,lesson_id,student_id,lesson_title,action,actor_id,actor_name) VALUES(%s,%s,%s,%s,%s,%s,%s)", (uuid.uuid4().hex, lesson_id, student["id"], title, "created", staff["id"], staff["name"]))
                     created.append(lesson_id)
                 return self.send_json(201, {"lessonIds": created})
@@ -894,8 +901,13 @@ class AppHandler(BaseHTTPRequestHandler):
                     lesson_number = max(1, min(999, int(data.get("lessonNumber", lesson.get("lesson_number", 1)))))
                     if not title:
                         return self.send_json(400, {"error": "Informe o título da aula."})
-                    db.execute("UPDATE lessons SET title=%s,description=%s,level=%s,release_day=%s,lesson_number=%s WHERE id=%s",
-                        (title, description, level, release_day, lesson_number, lesson_id))
+                    group_id = lesson.get("lesson_group_id", "")
+                    if group_id:
+                        db.execute("UPDATE lessons SET title=%s,description=%s,level=%s,release_day=%s,lesson_number=%s WHERE lesson_group_id=%s",
+                            (title, description, level, release_day, lesson_number, group_id))
+                    else:
+                        db.execute("UPDATE lessons SET title=%s,description=%s,level=%s,release_day=%s,lesson_number=%s WHERE id=%s",
+                            (title, description, level, release_day, lesson_number, lesson_id))
                 return self.send_json(200, {"ok": True})
 
             if len(parts) == 4 and parts[1] == "lessons" and parts[3] == "files" and method == "POST":
