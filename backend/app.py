@@ -600,6 +600,9 @@ class AppHandler(BaseHTTPRequestHandler):
                     return self.send_json(403, {"error": "Lição não pertence a este aluno."})
                 db.execute("INSERT INTO lesson_game_progress(id,user_id,lesson_id,game_type,item_index,answer,correct) VALUES(%s,%s,%s,%s,%s,%s,%s)",
                     (uuid.uuid4().hex, user["id"], lesson_id, game_type, item_index, answer, int(correct)))
+                skill_event = {"translate": "writing", "create_sentence": "writing", "unscramble": "grammar", "match_words": "vocabulary", "grammar_quiz": "grammar", "listening": "listening", "word_search": "vocabulary"}[game_type]
+                db.execute("INSERT INTO progress(id,user_id,lesson_id,event,value) VALUES(%s,%s,%s,%s,%s)",
+                    (uuid.uuid4().hex, user["id"], lesson_id, skill_event, 100 if correct else 0))
                 xp_earned = 10 if correct else 0
                 today = time.strftime("%Y-%m-%d")
                 db.execute("""INSERT INTO game_stats(user_id,xp,correct_answers,streak,last_active)
