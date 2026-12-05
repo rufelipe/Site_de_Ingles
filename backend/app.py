@@ -874,6 +874,17 @@ class AppHandler(BaseHTTPRequestHandler):
                 data = self.json_body()
                 if "completed" in data:
                     db.execute("UPDATE lessons SET completed=%s WHERE id=%s", (int(bool(data["completed"])), lesson_id))
+                editable = ("title", "description", "level", "releaseDay", "lessonNumber")
+                if any(key in data for key in editable):
+                    title = str(data.get("title", lesson["title"])).strip()[:120]
+                    description = str(data.get("description", lesson["description"])).strip()[:12000]
+                    level = str(data.get("level", lesson["level"]))[:40]
+                    release_day = max(0, min(6, int(data.get("releaseDay", lesson["release_day"]))))
+                    lesson_number = max(1, min(999, int(data.get("lessonNumber", lesson.get("lesson_number", 1)))))
+                    if not title:
+                        return self.send_json(400, {"error": "Informe o título da aula."})
+                    db.execute("UPDATE lessons SET title=%s,description=%s,level=%s,release_day=%s,lesson_number=%s WHERE id=%s",
+                        (title, description, level, release_day, lesson_number, lesson_id))
                 return self.send_json(200, {"ok": True})
 
             if len(parts) == 4 and parts[1] == "lessons" and parts[3] == "files" and method == "POST":
