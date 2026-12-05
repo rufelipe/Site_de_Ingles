@@ -131,3 +131,11 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
 .custom-word-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.custom-word-row span{min-width:120px}.custom-word-row small{width:100%}
 .custom-play-audio{margin:10px 0}.custom-empty{padding:20px;background:rgba(120,90,190,.08);border-radius:12px}
 @media(max-width:700px){.custom-task{grid-template-columns:1fr}.custom-word-grid{grid-template-columns:repeat(12,minmax(18px,1fr))}.custom-word-grid span{width:auto;height:28px}.custom-lesson>header{display:block}}
+
+.custom-word-cell{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid rgba(120,90,190,.18);background:rgba(120,90,190,.08);border-radius:5px;font-weight:800;color:inherit;cursor:pointer}
+.custom-word-cell.selected{background:#7652c8;color:#fff}
+.custom-word-hints{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.custom-word-hint{padding:6px 10px;border-radius:99px;background:rgba(120,90,190,.1);font-size:.85rem}
+.custom-word-hint.found{text-decoration:line-through;opacity:.6}
+.custom-selection{font-weight:700;min-height:1.4em}
+@media(max-width:700px){.custom-word-grid{grid-template-columns:repeat(12,minmax(18px,1fr))}.custom-word-cell{width:auto;height:28px;padding:0}}
