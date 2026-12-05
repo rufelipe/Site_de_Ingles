@@ -98,7 +98,7 @@
       const progressValues = selectedProgress.filter((item) => Number.isFinite(Number(item.value))).map((item) => Number(item.value));
       const avg = progressValues.length ? Math.round(progressValues.reduce((sum, value) => sum + value, 0) / progressValues.length) : 0;
       const skillNames = ['reading', 'listening', 'speaking', 'writing', 'grammar', 'vocabulary'];
-      const skillLabels = { reading: 'Reading', listening: 'Listening', speaking: 'Speaking', writing: 'Writing', grammar: 'Grammar', vocabulary: 'Vocabulary' };
+      const skillLabels = { reading: 'Leitura', listening: 'Compreensão auditiva', speaking: 'Conversação', writing: 'Escrita', grammar: 'Gramática', vocabulary: 'Vocabulário' };
       const skillBars = skillNames.map((skill) => {
         const values = selectedProgress.filter((item) => item.event.toLowerCase().includes(skill)).map((item) => Number(item.value)).filter(Number.isFinite);
         const score = values.length ? Math.max(0, Math.min(100, Math.round(values.reduce((sum, value) => sum + value, 0) / values.length))) : 0;
