@@ -10,6 +10,7 @@
   let tab = 'overview';
   let selectedStudent = '';
   let selectedGamesStudent = '';
+  let selectedGamesLesson = '';
   let selectedProgress = [];
   let editingLessonId = '';
   let portal;
@@ -66,8 +67,9 @@
     portal.querySelectorAll('[data-action="edit-password"]').forEach((button) => button.addEventListener('click', () => editPassword(button.dataset.id)));
     portal.querySelectorAll('[data-action="toggle-lesson"]').forEach((input) => input.addEventListener('change', () => toggleLesson(input.dataset.id, input.checked)));
     portal.querySelectorAll('[data-action="delete-lesson"]').forEach((button) => button.addEventListener('click', () => deleteLesson(button.dataset.id, button.dataset.title)));
-    portal.querySelectorAll('[data-action="edit-lesson-games"]').forEach((button) => button.addEventListener('click', () => editLessonGames(button.dataset.id)));
-    $('[data-action="games-student"]', portal)?.addEventListener('change', (event) => { selectedGamesStudent = event.target.value; render(); });
+    $('[data-action="games-lesson"]', portal)?.addEventListener('change', (event) => { selectedGamesLesson = event.target.value; loadGamesEditor(selectedGamesLesson); });
+    $('[data-action="save-games"]', portal)?.addEventListener('submit', saveLessonGames);
+    $('[data-action="games-student"]', portal)?.addEventListener('change', (event) => { selectedGamesStudent = event.target.value; selectedGamesLesson = ''; render(); });
     portal.querySelectorAll('[data-action="release-games"]').forEach((input) => input.addEventListener('change', () => toggleGamesRelease(input.dataset.id, input.checked)));
     portal.querySelectorAll('[data-action="lesson-history"]').forEach((button) => button.addEventListener('click', () => {
       const details = button.closest('.teacher-lesson')?.querySelector('.teacher-lesson-history');
@@ -83,12 +85,15 @@
     const completed = lessons.filter((lesson) => lesson.completed).length;
     if (tab === 'overview') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PAINEL DE GESTÃO</p><h1 class="teacher-heading">Olá, ${esc(currentUser.name)}</h1><p class="teacher-muted">Acompanhe alunos, lições e resultados.</p></div></div><div class="teacher-grid teacher-stats-grid"><article class="teacher-card teacher-stat-card"><p class="teacher-muted">Alunos cadastrados</p><strong class="teacher-stat">${students.length}</strong></article><article class="teacher-card teacher-stat-card"><p class="teacher-muted">Lições cadastradas</p><strong class="teacher-stat">${lessons.length}</strong></article><article class="teacher-card teacher-stat-card"><p class="teacher-muted">Lições concluídas</p><strong class="teacher-stat">${completed}</strong></article></div><article class="teacher-card"><h2>Dados atualizados</h2><p class="teacher-muted">As alterações feitas aqui são compartilhadas pelo servidor.</p><button class="teacher-button" data-action="refresh">Atualizar dados</button></article>`;
     if (tab === 'students') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">CADASTROS E ACOMPANHAMENTO</p><h1 class="teacher-heading">Alunos</h1></div></div>${can('students') ? `<article class="teacher-card"><h2>Criar perfil de aluno</h2><form class="teacher-form" data-action="create-student"><label class="teacher-field">Nome completo<input name="name" required maxlength="100"></label><label class="teacher-field">CPF<input name="cpf" inputmode="numeric" maxlength="14"></label><label class="teacher-field">Usuário<input name="username" required minlength="3" maxlength="40"></label><label class="teacher-field">Senha inicial<input name="password" type="password" required minlength="8" maxlength="80"></label><label class="teacher-field">Nível<select name="level"><option>Iniciante</option><option>Básico</option><option>Intermediário</option><option>Avançado</option></select></label><button class="teacher-button" type="submit">Criar aluno</button></form></article>` : ''}<article class="teacher-card"><h2>Alunos cadastrados (${students.length})</h2>${students.length ? `<div class="teacher-table-wrap"><table class="teacher-table"><thead><tr><th>Aluno</th><th>Usuário</th><th>Nível</th><th>Ações</th></tr></thead><tbody>${students.map((student) => `<tr><td>${esc(student.name)}</td><td>${esc(student.username)}</td><td>${esc(student.level || '—')}</td><td><button class="teacher-button secondary" data-action="edit-password" data-id="${esc(student.id)}">Alterar senha</button> ${can('students') ? `<button class="teacher-button danger" data-action="delete-user" data-id="${esc(student.id)}">Excluir</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="teacher-empty">Nenhum aluno cadastrado.</p>'}</article>`;
-    if (tab === 'lessons') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">CONTEÚDO E DISTRIBUIÇÃO</p><h1 class="teacher-heading">Lições</h1></div></div>${can('lessons') ? `<article class="teacher-card"><h2>Atribuir lição</h2><form class="teacher-form" data-action="assign-lesson"><label class="teacher-field teacher-field-full">Alunos<select name="studentIds" multiple required size="5">${students.map((student) => `<option value="${esc(student.id)}">${esc(student.name)} · ${esc(student.username)}</option>`).join('')}</select><small>Use Ctrl (Windows) ou Command (Mac) para selecionar mais de um.</small></label><label class="teacher-field">Número da aula<input name="lessonNumber" type="number" min="1" max="999" value="1" required></label><label class="teacher-field">Título<input name="title" required maxlength="120"></label><label class="teacher-field teacher-field-full">Conteúdo/explicação da aula<textarea name="description" rows="3" maxlength="12000" placeholder="Resumo e explicações para os alunos."></textarea></label><div class="teacher-field-full"><h3>Conteúdo dos 7 jogos desta aula</h3><p class="teacher-muted">Escolha uma atividade no menu lateral e preencha os exercícios. Use o separador | conforme o exemplo.</p><div class="teacher-game-editor"><nav class="teacher-game-nav"><a href="#game-translate">1. Tradução</a><a href="#game-create-sentence">2. Crie uma frase</a><a href="#game-unscramble">3. Organize a frase</a><a href="#game-match">4. Associe as palavras</a><a href="#game-grammar">5. Questionário de gramática</a><a href="#game-listening">6. Compreensão auditiva</a><a href="#game-word-search">7. Caça-palavras</a></nav><div class="teacher-game-fields"><label id="game-translate" class="teacher-field">1. Tradução — 3 frases<textarea name="gameTranslate" rows="3" placeholder="Eu gosto de café. | I like coffee.&#10;Ela trabalha aqui. | She works here.&#10;Nós estudamos inglês. | We study English."></textarea></label><label id="game-create-sentence" class="teacher-field">2. Crie uma frase — 3 desafios<textarea name="gameCreateSentence" rows="3" placeholder="Traduza para inglês: Eu estou feliz. | I am happy.&#10;Traduza para inglês: Ela é professora. | She is a teacher.&#10;Traduza para inglês: Nós somos amigos. | We are friends."></textarea></label><label id="game-unscramble" class="teacher-field">3. Organize a frase — 3 frases em inglês<textarea name="gameUnscramble" rows="3" placeholder="I like learning English.&#10;She goes to school.&#10;They are my friends."></textarea></label><label id="game-match" class="teacher-field">4. Associe as palavras — 5 pares<textarea name="gameMatch" rows="5" placeholder="apple | maçã&#10;book | livro&#10;house | casa&#10;water | água&#10;friend | amigo"></textarea></label><label id="game-grammar" class="teacher-field">5. Questionário de gramática — 5 perguntas<textarea name="gameGrammar" rows="5" placeholder="She ___ a student. | am; is; are; be | is | Usamos is com she."></textarea></label><label id="game-listening" class="teacher-field">6. Compreensão auditiva — texto para ouvir<textarea name="gameListening" rows="4" placeholder="Hello! My name is Ana. I study English every day."></textarea></label><label id="game-word-search" class="teacher-field">7. Caça-palavras — palavras (separadas por vírgula)<textarea name="gameWordSearch" rows="2" placeholder="APPLE, BOOK, HOUSE, WATER, FRIEND"></textarea></label></div></div></div><label class="teacher-field">Nível<select name="level"><option>Iniciante</option><option>Básico</option><option>Intermediário</option><option>Avançado</option></select></label><label class="teacher-field">Dia de desbloqueio<select name="releaseDay">${['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'].map((day, index) => `<option value="${index}">${day}</option>`).join('')}</select></label><label class="teacher-field teacher-field-full">Arquivos<input name="attachments" type="file" multiple></label><button class="teacher-button" type="submit">Atribuir lição</button></form></article>` : ''}<article class="teacher-card"><h2>Lições (${lessons.length})</h2>${lessons.map((lesson) => `<div class="teacher-lesson"><strong>Aula ${Number(lesson.lesson_number) || 1} · ${esc(lesson.title)}</strong> · ${esc(lesson.student_name || '')} <div class="teacher-lesson-files">${(lesson.attachments || []).map((file) => '<a href="/api/files/' + encodeURIComponent(file.id) + '/content" target="_blank" rel="noopener">' + esc(file.name) + '</a>').join(' · ') || 'Sem arquivo anexado'}</div> ${can('lessons') ? `<label><input type="checkbox" data-action="toggle-lesson" data-id="${esc(lesson.id)}" ${lesson.completed ? 'checked' : ''}> Concluída</label> <button type="button" class="teacher-button secondary" data-action="edit-lesson-games" data-id="${esc(lesson.id)}">Editar aula/jogos</button> <button type="button" class="teacher-button danger" data-action="delete-lesson" data-id="${esc(lesson.id)}" data-title="${esc(lesson.title)}">Apagar lição</button> <button type="button" class="teacher-button secondary teacher-more-button" title="Ver histórico" aria-label="Ver histórico" data-action="lesson-history">⋯</button>` : ''}<div class="teacher-lesson-history" hidden><strong>Histórico da lição</strong>${(lesson.history || []).map((entry) => '<p>' + (entry.action === 'created' ? 'Lição atribuída' : 'Lição apagada') + ' por <b>' + esc(entry.actor_name) + '</b> em ' + esc(new Date(entry.created_at).toLocaleString('pt-BR')) + '</p>').join('') || '<p>Sem registros de histórico.</p>'}</div></div>`).join('') || '<p class="teacher-empty">Nenhuma lição cadastrada.</p>'}</article><article class="teacher-card"><h2>Histórico de ações</h2>${lessonHistory.length ? lessonHistory.map((entry) => '<div class="teacher-lesson-history-entry"><strong>' + esc(entry.lesson_title) + '</strong> · ' + esc(entry.student_name || 'Aluno removido') + '<p>' + (entry.action === 'created' ? 'Lição atribuída' : 'Lição apagada') + ' por <b>' + esc(entry.actor_name) + '</b> em ' + esc(new Date(entry.created_at).toLocaleString('pt-BR')) + '</p></div>').join('') : '<p class="teacher-empty">Nenhum registro de ação.</p>'}</article>`;
+    if (tab === 'lessons') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">CONTEÚDO E DISTRIBUIÇÃO</p><h1 class="teacher-heading">Lições</h1></div></div>${can('lessons') ? `<article class="teacher-card"><h2>Atribuir lição</h2><form class="teacher-form" data-action="assign-lesson"><label class="teacher-field teacher-field-full">Alunos<select name="studentIds" multiple required size="5">${students.map((student) => `<option value="${esc(student.id)}">${esc(student.name)} · ${esc(student.username)}</option>`).join('')}</select><small>Use Ctrl (Windows) ou Command (Mac) para selecionar mais de um.</small></label><label class="teacher-field">Número da aula<input name="lessonNumber" type="number" min="1" max="999" value="1" required></label><label class="teacher-field">Título<input name="title" required maxlength="120"></label><label class="teacher-field teacher-field-full">Conteúdo/explicação da aula<textarea name="description" rows="3" maxlength="12000" placeholder="Resumo e explicações para os alunos."></textarea></label>iv><label class="teacher-field">Nível<select name="level"><option>Iniciante</option><option>Básico</option><option>Intermediário</option><option>Avançado</option></select></label><label class="teacher-field">Dia de desbloqueio<select name="releaseDay">${['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'].map((day, index) => `<option value="${index}">${day}</option>`).join('')}</select></label><label class="teacher-field teacher-field-full">Arquivos<input name="attachments" type="file" multiple></label><button class="teacher-button" type="submit">Atribuir lição</button></form></article>` : ''}<article class="teacher-card"><h2>Lições (${lessons.length})</h2>${lessons.map((lesson) => `<div class="teacher-lesson"><strong>Aula ${Number(lesson.lesson_number) || 1} · ${esc(lesson.title)}</strong> · ${esc(lesson.student_name || '')} <div class="teacher-lesson-files">${(lesson.attachments || []).map((file) => '<a href="/api/files/' + encodeURIComponent(file.id) + '/content" target="_blank" rel="noopener">' + esc(file.name) + '</a>').join(' · ') || 'Sem arquivo anexado'}</div> ${can('lessons') ? `<label><input type="checkbox" data-action="toggle-lesson" data-id="${esc(lesson.id)}" ${lesson.completed ? 'checked' : ''}> Concluída</label>  <button type="button" class="teacher-button danger" data-action="delete-lesson" data-id="${esc(lesson.id)}" data-title="${esc(lesson.title)}">Apagar lição</button> <button type="button" class="teacher-button secondary teacher-more-button" title="Ver histórico" aria-label="Ver histórico" data-action="lesson-history">⋯</button>` : ''}<div class="teacher-lesson-history" hidden><strong>Histórico da lição</strong>${(lesson.history || []).map((entry) => '<p>' + (entry.action === 'created' ? 'Lição atribuída' : 'Lição apagada') + ' por <b>' + esc(entry.actor_name) + '</b> em ' + esc(new Date(entry.created_at).toLocaleString('pt-BR')) + '</p>').join('') || '<p>Sem registros de histórico.</p>'}</div></div>`).join('') || '<p class="teacher-empty">Nenhuma lição cadastrada.</p>'}</article><article class="teacher-card"><h2>Histórico de ações</h2>${lessonHistory.length ? lessonHistory.map((entry) => '<div class="teacher-lesson-history-entry"><strong>' + esc(entry.lesson_title) + '</strong> · ' + esc(entry.student_name || 'Aluno removido') + '<p>' + (entry.action === 'created' ? 'Lição atribuída' : 'Lição apagada') + ' por <b>' + esc(entry.actor_name) + '</b> em ' + esc(new Date(entry.created_at).toLocaleString('pt-BR')) + '</p></div>').join('') : '<p class="teacher-empty">Nenhum registro de ação.</p>'}</article>`;
     if (tab === 'games') {
       const studentLessons = lessons.filter((lesson) => lesson.student_id === selectedGamesStudent);
-      return `<div class="teacher-page-intro"><div><p class="teacher-kicker">LIBERAÇÃO DE ATIVIDADES</p><h1 class="teacher-heading">Jogos</h1><p class="teacher-muted">Escolha um aluno e marque as aulas já ministradas para liberar os sete jogos somente para ele.</p></div></div>
-      <article class="teacher-card"><label class="teacher-field">Selecionar aluno<select data-action="games-student"><option value="">Selecione um aluno</option>${students.map((student) => `<option value="${esc(student.id)}" ${selectedGamesStudent === student.id ? 'selected' : ''}>${esc(student.name)} · ${esc(student.username)}</option>`).join('')}</select></label></article>
-      ${selectedGamesStudent ? `<article class="teacher-card"><h2>Aulas atribuídas</h2><p class="teacher-muted">Marque “Aula ministrada” para liberar os jogos. Essa alteração vale apenas para o aluno selecionado.</p>${studentLessons.length ? studentLessons.map((lesson) => `<div class="teacher-release-row"><div><strong>Aula ${Number(lesson.lesson_number)||1} · ${esc(lesson.title)}</strong><p class="teacher-muted">${esc(lesson.level||'')}</p></div><label class="teacher-release-check"><input type="checkbox" data-action="release-games" data-id="${esc(lesson.id)}" ${lesson.games_released ? 'checked' : ''}><span>Aula ministrada — liberar jogos</span></label><span class="teacher-release-status ${lesson.games_released ? 'is-released' : ''}">${lesson.games_released ? 'Jogos liberados' : 'Jogos bloqueados'}</span></div>`).join('') : '<p class="teacher-empty">Este aluno ainda não recebeu lições.</p>'}</article>` : '<p class="teacher-empty">Selecione um aluno para visualizar as aulas atribuídas.</p>'}`;
+      const selectedLesson = studentLessons.find((lesson) => lesson.id === selectedGamesLesson);
+      return \`<div class="teacher-page-intro"><div><p class="teacher-kicker">CRIAÇÃO E DISTRIBUIÇÃO DE ATIVIDADES</p><h1 class="teacher-heading">Jogos</h1><p class="teacher-muted">Selecione um aluno e uma aula para criar ou editar os sete jogos. A liberação é individual.</p></div></div>
+      <article class="teacher-card"><label class="teacher-field">Selecionar aluno<select data-action="games-student"><option value="">Selecione um aluno</option>\${students.map((student) => \`<option value="\${esc(student.id)}" \${selectedGamesStudent === student.id ? 'selected' : ''}>\${esc(student.name)} · \${esc(student.username)}</option>\`).join('')}</select></label>
+      \${selectedGamesStudent ? \`<label class="teacher-field">Selecionar aula<select data-action="games-lesson"><option value="">Selecione uma aula</option>\${studentLessons.map((lesson) => \`<option value="\${esc(lesson.id)}" \${selectedGamesLesson === lesson.id ? 'selected' : ''}>Aula \${Number(lesson.lesson_number)||1} · \${esc(lesson.title)}</option>\`).join('')}</select></label>\` : '<p class="teacher-empty">Selecione um aluno para visualizar as aulas atribuídas.</p>'}</article>
+      \${selectedLesson ? \`<article class="teacher-card"><h2>Conteúdo dos sete jogos</h2><p class="teacher-muted">Edite as atividades desta aula. O conteúdo é compartilhado com os alunos que receberam esta mesma aula; a liberação continua individual.</p><form class="teacher-form" data-action="save-games">\<div class="teacher-field-full"><h3>Conteúdo dos 7 jogos desta aula</h3><p class="teacher-muted">Escolha uma atividade no menu lateral e preencha os exercícios. Use o separador | conforme o exemplo.</p><div class="teacher-game-editor"><nav class="teacher-game-nav"><a href="#game-translate">1. Tradução</a><a href="#game-create-sentence">2. Crie uma frase</a><a href="#game-unscramble">3. Organize a frase</a><a href="#game-match">4. Associe as palavras</a><a href="#game-grammar">5. Questionário de gramática</a><a href="#game-listening">6. Compreensão auditiva</a><a href="#game-word-search">7. Caça-palavras</a></nav><div class="teacher-game-fields"><label id="game-translate" class="teacher-field">1. Tradução — 3 frases<textarea name="gameTranslate" rows="3" placeholder="Eu gosto de café. | I like coffee.&#10;Ela trabalha aqui. | She works here.&#10;Nós estudamos inglês. | We study English."></textarea></label><label id="game-create-sentence" class="teacher-field">2. Crie uma frase — 3 desafios<textarea name="gameCreateSentence" rows="3" placeholder="Traduza para inglês: Eu estou feliz. | I am happy.&#10;Traduza para inglês: Ela é professora. | She is a teacher.&#10;Traduza para inglês: Nós somos amigos. | We are friends."></textarea></label><label id="game-unscramble" class="teacher-field">3. Organize a frase — 3 frases em inglês<textarea name="gameUnscramble" rows="3" placeholder="I like learning English.&#10;She goes to school.&#10;They are my friends."></textarea></label><label id="game-match" class="teacher-field">4. Associe as palavras — 5 pares<textarea name="gameMatch" rows="5" placeholder="apple | maçã&#10;book | livro&#10;house | casa&#10;water | água&#10;friend | amigo"></textarea></label><label id="game-grammar" class="teacher-field">5. Questionário de gramática — 5 perguntas<textarea name="gameGrammar" rows="5" placeholder="She ___ a student. | am; is; are; be | is | Usamos is com she."></textarea></label><label id="game-listening" class="teacher-field">6. Compreensão auditiva — texto para ouvir<textarea name="gameListening" rows="4" placeholder="Hello! My name is Ana. I study English every day."></textarea></label><label id="game-word-search" class="teacher-field">7. Caça-palavras — palavras (separadas por vírgula)<textarea name="gameWordSearch" rows="2" placeholder="APPLE, BOOK, HOUSE, WATER, FRIEND"></textarea></label></div></div></d\n<button class="teacher-button" type="submit">Salvar conteúdo dos jogos</button></form></article>
+      <article class="teacher-card"><h2>Liberação para \${esc(selectedLesson.title)}</h2><p class="teacher-muted">Marque quando terminar de ministrar esta aula. Isso libera os jogos somente para o aluno selecionado.</p><div class="teacher-release-row"><div><strong>Aula \${Number(selectedLesson.lesson_number)||1} · \${esc(selectedLesson.title)}</strong><p class="teacher-muted">\${esc(selectedLesson.level||'')}</p></div><label class="teacher-release-check"><input type="checkbox" data-action="release-games" data-id="\${esc(selectedLesson.id)}" \${selectedLesson.games_released ? 'checked' : ''}><span>Aula ministrada — liberar jogos</span></label><span class="teacher-release-status \${selectedLesson.games_released ? 'is-released' : ''}">\${selectedLesson.games_released ? 'Jogos liberados' : 'Jogos bloqueados'}</span></div></article>\` : (selectedGamesStudent ? '<p class="teacher-empty">Selecione uma aula para criar ou editar seus jogos.</p>' : '')}\`;
     }
     if (tab === 'reports') {
       const studentLessons = lessons.filter((lesson) => lesson.student_id === selectedStudent);
@@ -168,75 +173,27 @@
     const form = event.currentTarget;
     const data = new FormData(form);
     const studentIds = [...form.elements.studentIds.selectedOptions].map((option) => option.value);
-    const lines = (name) => String(data.get(name) || '').split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
-    const pairs = (name, minimum, kind) => lines(name).map((line) => {
-      const parts = line.split('|').map((part) => part.trim());
-      if (parts.length < minimum || parts.slice(0, minimum).some((part) => !part)) throw new Error('Revise o formato do campo ' + kind + '.');
-      return parts;
-    });
     try {
-      const translate = pairs('gameTranslate', 2, 'Translate').map(([prompt, answer]) => ({ prompt, answer }));
-      const createSentence = pairs('gameCreateSentence', 2, 'Create a Sentence').map(([prompt, answer]) => ({ prompt, answer }));
-      const unscramble = lines('gameUnscramble').map((sentence) => ({ sentence }));
-      const matchWords = pairs('gameMatch', 2, 'Match the Words').map(([word, meaning]) => ({ word, meaning }));
-      const grammarQuiz = pairs('gameGrammar', 4, 'Grammar Quiz').map(([prompt, options, answer, explanation]) => ({ prompt, choices: options.split(';').map((v) => v.trim()).filter(Boolean), answer, explanation }));
-      if (translate.length !== 3) throw new Error('Translate precisa ter exatamente 3 frases.');
-      if (createSentence.length !== 3) throw new Error('Create a Sentence precisa ter exatamente 3 desafios.');
-      if (unscramble.length !== 3) throw new Error('Unscramble precisa ter exatamente 3 frases.');
-      if (matchWords.length !== 5) throw new Error('Match the Words precisa ter exatamente 5 pares.');
-      if (grammarQuiz.length !== 5 || grammarQuiz.some((q) => q.choices.length !== 4 || !q.choices.includes(q.answer))) throw new Error('Grammar Quiz precisa ter 5 perguntas, 4 opções e a resposta correta em cada uma.');
-      const wordList = String(data.get('gameWordSearch') || '').split(',').map((v) => v.trim().toUpperCase()).filter(Boolean);
-      if (wordList.some((word) => !/^[A-Z]{2,12}$/.test(word))) throw new Error('No caça-palavras, use palavras de 2 a 12 letras, sem acentos ou espaços.');
-      if (!wordList.length) throw new Error('Informe ao menos uma palavra para o caça-palavras.');
-      if (wordList.length > 12) throw new Error('O caça-palavras aceita até 12 palavras por aula.');
-      const listeningText = String(data.get('gameListening') || '').trim();
-      if (!listeningText) throw new Error('Preencha o texto da atividade Listening.');
-      const games = {
-        translate: translate.length ? translate : null,
-        create_sentence: createSentence.length ? createSentence : null,
-        unscramble: unscramble.length ? unscramble : null,
-        match_words: matchWords.length ? matchWords : null,
-        grammar_quiz: grammarQuiz.length ? grammarQuiz : null,
-        listening: listeningText ? { text: listeningText } : null,
-        word_search: wordList.length ? { words: wordList } : null
-      };
       if (!studentIds.length) throw new Error('Selecione pelo menos um aluno.');
       const lessonData = { title: data.get('title'), description: data.get('description'), level: data.get('level'), releaseDay: Number(data.get('releaseDay')), lessonNumber: Number(data.get('lessonNumber')) };
-      let lessonIds = [];
-      if (editingLessonId) {
-        await schoolApi(`/api/lessons/${encodeURIComponent(editingLessonId)}`, { method: 'PATCH', body: lessonData });
-        lessonIds = [editingLessonId];
-        await schoolApi(`/api/lessons/${encodeURIComponent(editingLessonId)}/games`, { method: 'PUT', body: { games } });
-        editingLessonId = '';
-        form.querySelector('button[type="submit"]').textContent = 'Atribuir lição';
-        alert('Aula e jogos atualizados.');
-      } else {
-        const created = await schoolApi('/api/lessons', { method: 'POST', body: { ...lessonData, studentIds } });
-        lessonIds = created.lessonIds || [];
-        for (const lessonId of lessonIds) await schoolApi(`/api/lessons/${encodeURIComponent(lessonId)}/games`, { method: 'PUT', body: { games } });
-        const files = [...form.elements.attachments.files];
-        for (const lessonId of lessonIds) for (const file of files) {
-          await schoolApi(`/api/lessons/${encodeURIComponent(lessonId)}/files?name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
-        }
-        alert('Aula atribuída e jogos salvos para os alunos selecionados.');
+      const created = await schoolApi('/api/lessons', { method: 'POST', body: { ...lessonData, studentIds } });
+      const lessonIds = created.lessonIds || [];
+      const files = [...form.elements.attachments.files];
+      for (const lessonId of lessonIds) for (const file of files) {
+        await schoolApi(\`/api/lessons/\${encodeURIComponent(lessonId)}/files?name=\${encodeURIComponent(file.name)}\`, { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
       }
+      form.reset();
       await refresh();
+      alert('Aula atribuída aos alunos selecionados. Agora você pode criar os jogos na aba Jogos.');
     } catch (error) { alert(error.message); }
   }
-  async function editLessonGames(id) {
+
+  async function loadGamesEditor(id) {
+    if (!id) return;
     try {
-      const lesson = lessons.find((item) => item.id === id);
-      const result = await schoolApi(`/api/lessons/${encodeURIComponent(id)}/games`);
-      const form = $('[data-action="assign-lesson"]', portal);
-      if (!form || !lesson) return;
-      editingLessonId = id;
-      form.elements.studentIds.required = false;
-      [...form.elements.studentIds.options].forEach((option) => { option.selected = option.value === lesson.student_id; });
-      form.elements.lessonNumber.value = lesson.lesson_number || 1;
-      form.elements.title.value = lesson.title || '';
-      form.elements.description.value = lesson.description || '';
-      form.elements.level.value = lesson.level || 'Iniciante';
-      form.elements.releaseDay.value = lesson.release_day ?? 0;
+      const result = await schoolApi(\`/api/lessons/\${encodeURIComponent(id)}/games\`);
+      const form = $('[data-action="save-games"]', portal);
+      if (!form) return;
       const games = result.games || {};
       form.elements.gameTranslate.value = (games.translate || []).map((item) => item.prompt + ' | ' + item.answer).join('\n');
       form.elements.gameCreateSentence.value = (games.create_sentence || []).map((item) => item.prompt + ' | ' + item.answer).join('\n');
@@ -245,8 +202,37 @@
       form.elements.gameGrammar.value = (games.grammar_quiz || []).map((item) => item.prompt + ' | ' + (item.choices || []).join('; ') + ' | ' + item.answer + ' | ' + (item.explanation || '')).join('\n');
       form.elements.gameListening.value = games.listening?.text || '';
       form.elements.gameWordSearch.value = (games.word_search?.words || []).join(', ');
-      form.querySelector('button[type="submit"]').textContent = 'Salvar alterações';
-      form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } catch (error) { alert(error.message); }
+  }
+
+  async function saveLessonGames(event) {
+    event.preventDefault();
+    const form = event.currentTarget, data = new FormData(form);
+    const lines = (name) => String(data.get(name) || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+    const pairs = (name, minimum, label) => lines(name).map((line) => {
+      const parts = line.split('|').map((part) => part.trim());
+      if (parts.length < minimum || parts.slice(0, minimum).some((part) => !part)) throw new Error('Revise o formato: ' + label + '.');
+      return parts;
+    });
+    try {
+      const translate = pairs('gameTranslate', 2, 'Tradução').map(([prompt, answer]) => ({ prompt, answer }));
+      const createSentence = pairs('gameCreateSentence', 2, 'Crie uma frase').map(([prompt, answer]) => ({ prompt, answer }));
+      const unscramble = lines('gameUnscramble').map((sentence) => ({ sentence }));
+      const matchWords = pairs('gameMatch', 2, 'Associe as palavras').map(([word, meaning]) => ({ word, meaning }));
+      const grammarQuiz = pairs('gameGrammar', 4, 'Questionário de gramática').map(([prompt, options, answer, explanation]) => ({ prompt, choices: options.split(';').map((v) => v.trim()).filter(Boolean), answer, explanation }));
+      if (translate.length !== 3) throw new Error('Tradução precisa ter exatamente 3 frases.');
+      if (createSentence.length !== 3) throw new Error('Crie uma frase precisa ter exatamente 3 desafios.');
+      if (unscramble.length !== 3) throw new Error('Organize a frase precisa ter exatamente 3 frases.');
+      if (matchWords.length !== 5) throw new Error('Associe as palavras precisa ter exatamente 5 pares.');
+      if (grammarQuiz.length !== 5 || grammarQuiz.some((q) => q.choices.length !== 4 || !q.choices.includes(q.answer))) throw new Error('O questionário precisa ter 5 perguntas, 4 opções e uma resposta correta.');
+      const wordList = String(data.get('gameWordSearch') || '').split(',').map((v) => v.trim().toUpperCase()).filter(Boolean);
+      if (!wordList.length || wordList.length > 12 || wordList.some((word) => !/^[A-Z]{2,12}$/.test(word))) throw new Error('Informe de 1 a 12 palavras de 2 a 12 letras no caça-palavras.');
+      const listeningText = String(data.get('gameListening') || '').trim();
+      if (!listeningText) throw new Error('Preencha o texto da compreensão auditiva.');
+      const games = { translate, create_sentence: createSentence, unscramble, match_words: matchWords, grammar_quiz: grammarQuiz, listening: { text: listeningText }, word_search: { words: wordList } };
+      if (!selectedGamesLesson) throw new Error('Selecione uma aula.');
+      await schoolApi(\`/api/lessons/\${encodeURIComponent(selectedGamesLesson)}/games\`, { method: 'PUT', body: { games } });
+      alert('Conteúdo dos sete jogos salvo com sucesso.');
     } catch (error) { alert(error.message); }
   }
 
