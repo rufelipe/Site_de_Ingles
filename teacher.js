@@ -180,7 +180,7 @@
       const lessonIds = created.lessonIds || [];
       const files = [...form.elements.attachments.files];
       for (const lessonId of lessonIds) for (const file of files) {
-        await schoolApi(\`/api/lessons/\${encodeURIComponent(lessonId)}/files?name=\${encodeURIComponent(file.name)}\`, { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
+        await schoolApi(`/api/lessons/${encodeURIComponent(lessonId)}/files?name=${encodeURIComponent(file.name)}`, { method: 'POST', headers: { 'Content-Type': file.type || 'application/octet-stream' }, body: file });
       }
       form.reset();
       await refresh();
@@ -191,7 +191,7 @@
   async function loadGamesEditor(id) {
     if (!id) return;
     try {
-      const result = await schoolApi(\`/api/lessons/\${encodeURIComponent(id)}/games\`);
+      const result = await schoolApi(`/api/lessons/${encodeURIComponent(id)}/games`);
       const form = $('[data-action="save-games"]', portal);
       if (!form) return;
       const games = result.games || {};
@@ -231,7 +231,7 @@
       if (!listeningText) throw new Error('Preencha o texto da compreensão auditiva.');
       const games = { translate, create_sentence: createSentence, unscramble, match_words: matchWords, grammar_quiz: grammarQuiz, listening: { text: listeningText }, word_search: { words: wordList } };
       if (!selectedGamesLesson) throw new Error('Selecione uma aula.');
-      await schoolApi(\`/api/lessons/\${encodeURIComponent(selectedGamesLesson)}/games\`, { method: 'PUT', body: { games } });
+      await schoolApi(`/api/lessons/${encodeURIComponent(selectedGamesLesson)}/games`, { method: 'PUT', body: { games } });
       alert('Conteúdo dos sete jogos salvo com sucesso.');
     } catch (error) { alert(error.message); }
   }
