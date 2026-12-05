@@ -103,6 +103,26 @@ def initialize():
             UNIQUE(user_id, mode, fingerprint)
         )""")
         db.execute("ALTER TABLE ai_game_questions ADD COLUMN IF NOT EXISTS reserved_at TIMESTAMPTZ")
+
+        db.execute("""CREATE TABLE IF NOT EXISTS lesson_game_content (
+            lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+            game_type TEXT NOT NULL,
+            payload TEXT NOT NULL DEFAULT '{}',
+            updated_by TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY(lesson_id, game_type)
+        )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS lesson_game_progress (
+            id TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+            game_type TEXT NOT NULL,
+            item_index INTEGER NOT NULL DEFAULT 0,
+            answer TEXT NOT NULL DEFAULT '',
+            correct INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""")
+        db.execute("CREATE INDEX IF NOT EXISTS lesson_game_progress_user_lesson_idx ON lesson_game_progress(user_id, lesson_id, game_type)")
         db.execute("ALTER TABLE game_attempts ADD COLUMN IF NOT EXISTS question_id TEXT NOT NULL DEFAULT ''")
         db.execute("""CREATE TABLE IF NOT EXISTS game_stats (
             user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -525,6 +545,56 @@ class AppHandler(BaseHTTPRequestHandler):
                 return
             parts = [part for part in path.split("/") if part]
 
+
+            if len(parts) == 3 and parts[1] == "lessons" and parts[2] and path.endswith("/games") and method in ("GET", "PUT"):
+                lesson_id = parts[2]
+                lesson = db.execute("SELECT id,student_id FROM lessons WHERE id=%s", (lesson_id,)).fetchone()
+                if not lesson:
+                    return self.send_json(404, {"error": "Lição não encontrada."})
+                if user["role"] == "student" and lesson["student_id"] != user["id"]:
+                    return self.send_json(403, {"error": "Esta lição não pertence a você."})
+                if method == "GET":
+                    rows = db.execute("SELECT game_type,payload,updated_at FROM lesson_game_content WHERE lesson_id=%s", (lesson_id,)).fetchall()
+                    progress = db.execute("SELECT game_type,item_index,answer,correct,created_at FROM lesson_game_progress WHERE lesson_id=%s AND user_id=%s ORDER BY created_at", (lesson_id, user["id"])).fetchall()
+                    return self.send_json(200, {"games": {row["game_type"]: json.loads(row["payload"]) for row in rows}, "progress": [dict(row) for row in progress]})
+                staff = self.require_staff(db, user)
+                if not staff:
+                    return
+                data = self.json_body()
+                games = data.get("games", {})
+                allowed = ("translate", "create_sentence", "unscramble", "match_words", "grammar_quiz", "listening", "word_search")
+                if not isinstance(games, dict) or len(json.dumps(games, ensure_ascii=False)) > 200000:
+                    return self.send_json(400, {"error": "Conteúdo dos jogos inválido ou muito grande."})
+                for game_type in allowed:
+                    payload = games.get(game_type)
+                    if payload is None:
+                        db.execute("DELETE FROM lesson_game_content WHERE lesson_id=%s AND game_type=%s", (lesson_id, game_type))
+                        continue
+                    if not isinstance(payload, (dict, list)):
+                        return self.send_json(400, {"error": "Formato de atividade inválido: " + game_type})
+                    db.execute("""INSERT INTO lesson_game_content(lesson_id,game_type,payload,updated_by,updated_at)
+                        VALUES(%s,%s,%s,%s,CURRENT_TIMESTAMP)
+                        ON CONFLICT(lesson_id,game_type) DO UPDATE SET payload=excluded.payload,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP""",
+                        (lesson_id, game_type, json.dumps(payload, ensure_ascii=False), staff["id"]))
+                return self.send_json(200, {"saved": True})
+
+            if path == "/api/games/custom-attempt" and method == "POST":
+                if user["role"] != "student":
+                    return self.send_json(403, {"error": "Área exclusiva do aluno."})
+                data = self.json_body()
+                lesson_id = str(data.get("lessonId", "")).strip()
+                game_type = str(data.get("gameType", "")).strip()
+                item_index = max(0, min(100, int(data.get("itemIndex", 0))))
+                answer = str(data.get("answer", ""))[:2000]
+                correct = bool(data.get("correct"))
+                if game_type not in ("translate", "create_sentence", "unscramble", "match_words", "grammar_quiz", "listening", "word_search"):
+                    return self.send_json(400, {"error": "Tipo de jogo inválido."})
+                if not db.execute("SELECT id FROM lessons WHERE id=%s AND student_id=%s", (lesson_id, user["id"])).fetchone():
+                    return self.send_json(403, {"error": "Lição não pertence a este aluno."})
+                db.execute("INSERT INTO lesson_game_progress(id,user_id,lesson_id,game_type,item_index,answer,correct) VALUES(%s,%s,%s,%s,%s,%s,%s)",
+                    (uuid.uuid4().hex, user["id"], lesson_id, game_type, item_index, answer, int(correct)))
+                return self.send_json(201, {"saved": True})
+
             if path == "/api/users" and method == "GET":
                 if user["role"] not in ("teacher", "admin"):
                     return self.send_json(403, {"error": "Acesso negado."})
@@ -699,6 +769,11 @@ class AppHandler(BaseHTTPRequestHandler):
                 for lesson_row in lesson_rows:
                     lesson_item = dict(lesson_row)
                     lesson_item["completed"] = bool(lesson_item["completed"])
+
+                    game_rows = db.execute("SELECT game_type,payload FROM lesson_game_content WHERE lesson_id=%s", (lesson_item["id"],)).fetchall()
+                    lesson_item["games"] = {row["game_type"]: json.loads(row["payload"]) for row in game_rows}
+                    lesson_item["gameProgress"] = [dict(row) for row in db.execute("SELECT game_type,item_index,correct FROM lesson_game_progress WHERE lesson_id=%s AND user_id=%s", (lesson_item["id"], user["id"])).fetchall()]
+
                     lesson_item["notes"] = [dict(note) for note in db.execute("SELECT content FROM notes WHERE user_id=%s AND lesson_id=%s AND content<>'' ORDER BY updated_at", (user["id"], lesson_item["id"])).fetchall()]
                     lesson_item["attachments"] = [{"id": file_row["id"], "name": file_row["name"], "type": file_row["type"], "text": extract_attachment_text(file_row["name"], file_row["type"], file_row["content"])} for file_row in db.execute("SELECT id,name,mime_type AS type,content FROM attachments WHERE lesson_id=%s ORDER BY created_at", (lesson_item["id"],)).fetchall()]
                     lessons_payload.append(lesson_item)
