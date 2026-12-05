@@ -594,7 +594,18 @@ class AppHandler(BaseHTTPRequestHandler):
                     return self.send_json(403, {"error": "Lição não pertence a este aluno."})
                 db.execute("INSERT INTO lesson_game_progress(id,user_id,lesson_id,game_type,item_index,answer,correct) VALUES(%s,%s,%s,%s,%s,%s,%s)",
                     (uuid.uuid4().hex, user["id"], lesson_id, game_type, item_index, answer, int(correct)))
-                return self.send_json(201, {"saved": True})
+                xp_earned = 10 if correct else 0
+                today = time.strftime("%Y-%m-%d")
+                db.execute("""INSERT INTO game_stats(user_id,xp,correct_answers,streak,last_active)
+                    VALUES(%s,%s,%s,%s,%s)
+                    ON CONFLICT(user_id) DO UPDATE SET
+                    xp=game_stats.xp+excluded.xp,
+                    correct_answers=game_stats.correct_answers+excluded.correct_answers,
+                    last_active=excluded.last_active,
+                    updated_at=CURRENT_TIMESTAMP""",
+                    (user["id"], xp_earned, int(correct), 1 if correct else 0, today if correct else ""))
+                stats = db.execute("SELECT xp,correct_answers,streak,last_active FROM game_stats WHERE user_id=%s", (user["id"],)).fetchone()
+                return self.send_json(201, {"saved": True, "xpEarned": xp_earned, "stats": dict(stats)})
 
             if path == "/api/users" and method == "GET":
                 if user["role"] not in ("teacher", "admin"):
