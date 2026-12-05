@@ -37,7 +37,7 @@
             <input id="login" name="login" type="text" placeholder="Digite seu login" autocomplete="username" required />
 
             <label for="password">Password</label>
-            <div class="login-password-control"><input id="password" name="password" type="password" placeholder="Digite sua senha" autocomplete="current-password" required maxlength="6" /><button type="button" id="toggle-login-password" class="password-visibility-button" aria-pressed="false">Ver senha</button></div>
+            <div class="login-password-control"><input id="password" name="password" type="password" placeholder="Digite sua senha" autocomplete="current-password" required maxlength="6" /><button type="button" id="toggle-login-password" class="password-visibility-button" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 
             <label class="remember-option" for="remember">
               <input id="remember" name="remember" type="checkbox" />
@@ -298,27 +298,5 @@
     <script src="api.js"></script>
     <script src="script.js"></script>
     <script src="teacher.js"></script>
-    <script>
-      (() => {
-        const password = document.getElementById('password');
-        const toggle = document.getElementById('toggle-login-password');
-        const studentButton = document.querySelector('[data-role="aluno"]');
-        const teacherButton = document.querySelector('[data-role="professor"]');
-        const syncLimit = (role) => {
-          if (!password) return;
-          password.maxLength = role === 'professor' ? 80 : 6;
-          password.placeholder = role === 'professor' ? 'Digite sua senha' : 'Digite sua senha (6 caracteres)';
-        };
-        studentButton?.addEventListener('click', () => syncLimit('aluno'));
-        teacherButton?.addEventListener('click', () => syncLimit('professor'));
-        toggle?.addEventListener('click', () => {
-          const visible = password.type === 'password';
-          password.type = visible ? 'text' : 'password';
-          toggle.textContent = visible ? 'Ocultar senha' : 'Ver senha';
-          toggle.setAttribute('aria-pressed', String(visible));
-        });
-        syncLimit('aluno');
-      })();
-    </script>
   </body>
 </html>
