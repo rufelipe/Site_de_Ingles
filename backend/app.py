@@ -804,8 +804,11 @@ class AppHandler(BaseHTTPRequestHandler):
                     lesson_item["completed"] = bool(lesson_item["completed"])
                     lesson_item["games_released"] = bool(lesson_item["games_released"])
 
-                    game_rows = db.execute("SELECT game_type,payload FROM lesson_game_content WHERE lesson_id=%s", (lesson_item["id"],)).fetchall()
-                    lesson_item["games"] = {row["game_type"]: json.loads(row["payload"]) for row in game_rows}
+                    if lesson_item["games_released"]:
+                        game_rows = db.execute("SELECT game_type,payload FROM lesson_game_content WHERE lesson_id=%s", (lesson_item["id"],)).fetchall()
+                        lesson_item["games"] = {row["game_type"]: json.loads(row["payload"]) for row in game_rows}
+                    else:
+                        lesson_item["games"] = {}
                     lesson_item["gameProgress"] = [dict(row) for row in db.execute("SELECT game_type,item_index,correct FROM lesson_game_progress WHERE lesson_id=%s AND user_id=%s", (lesson_item["id"], user["id"])).fetchall()]
 
                     lesson_item["notes"] = [dict(note) for note in db.execute("SELECT content FROM notes WHERE user_id=%s AND lesson_id=%s AND content<>'' ORDER BY updated_at", (user["id"], lesson_item["id"])).fetchall()]
