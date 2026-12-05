@@ -644,8 +644,10 @@ class AppHandler(BaseHTTPRequestHandler):
                 name, role = str(data.get("name", "")).strip(), str(data.get("role", "student"))
                 if role == "teacher" and user["role"] != "admin":
                     return self.send_json(403, {"error": "Somente o administrador pode cadastrar professores."})
-                if len(username) < 3 or len(password) < 8 or not name or role not in ("student", "teacher"):
-                    return self.send_json(400, {"error": "Informe nome, usuário válido, senha de ao menos 8 caracteres e perfil aluno ou professor."})
+                password_valid = len(password) == 6 if role == "student" else len(password) >= 8
+                if len(username) < 3 or not password_valid or not name or role not in ("student", "teacher"):
+                    message = "A senha do aluno deve ter exatamente 6 caracteres." if role == "student" else "A senha do professor deve ter ao menos 8 caracteres."
+                    return self.send_json(400, {"error": "Informe nome e usuário válido. " + message})
                 new_id = uuid.uuid4().hex
                 try:
                     db.execute("INSERT INTO users(id,username,name,role,password_hash,permissions,cpf,level) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)",
@@ -672,10 +674,13 @@ class AppHandler(BaseHTTPRequestHandler):
                         fields.append(key + "=%s")
                         values.append(int(bool(data[key])) if key == "active" else str(data[key]).strip())
                 if data.get("password"):
-                    if len(str(data["password"])) < 8:
-                        return self.send_json(400, {"error": "A senha deve ter ao menos 8 caracteres."})
+                    new_password = str(data["password"])
+                    valid_password = len(new_password) == 6 if target["role"] == "student" else len(new_password) >= 8
+                    if not valid_password:
+                        message = "A senha do aluno deve ter exatamente 6 caracteres." if target["role"] == "student" else "A senha deve ter ao menos 8 caracteres."
+                        return self.send_json(400, {"error": message})
                     fields.append("password_hash=%s")
-                    values.append(hash_password(str(data["password"])))
+                    values.append(hash_password(new_password))
                 if "permissions" in data:
                     fields.append("permissions=%s")
                     values.append(json.dumps(data["permissions"]))
