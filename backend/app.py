@@ -91,6 +91,7 @@ def initialize():
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_number INTEGER NOT NULL DEFAULT 0")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_group_id TEXT NOT NULL DEFAULT ''")
+        db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS games_released INTEGER NOT NULL DEFAULT 0")
         db.execute("""CREATE TABLE IF NOT EXISTS lesson_audit (
             id TEXT PRIMARY KEY, lesson_id TEXT NOT NULL, student_id TEXT NOT NULL,
             lesson_title TEXT NOT NULL, action TEXT NOT NULL,
@@ -550,11 +551,13 @@ class AppHandler(BaseHTTPRequestHandler):
 
             if len(parts) == 4 and parts[1] == "lessons" and parts[3] == "games" and method in ("GET", "PUT"):
                 lesson_id = parts[2]
-                lesson = db.execute("SELECT id,student_id FROM lessons WHERE id=%s", (lesson_id,)).fetchone()
+                lesson = db.execute("SELECT id,student_id,games_released FROM lessons WHERE id=%s", (lesson_id,)).fetchone()
                 if not lesson:
                     return self.send_json(404, {"error": "Lição não encontrada."})
                 if user["role"] == "student" and lesson["student_id"] != user["id"]:
                     return self.send_json(403, {"error": "Esta lição não pertence a você."})
+                if user["role"] == "student" and not lesson["games_released"]:
+                    return self.send_json(423, {"error": "Os jogos desta aula ainda não foram liberados pelo professor."})
                 if method == "GET":
                     rows = db.execute("SELECT game_type,payload,updated_at FROM lesson_game_content WHERE lesson_id=%s", (lesson_id,)).fetchall()
                     progress = db.execute("SELECT game_type,item_index,answer,correct,created_at FROM lesson_game_progress WHERE lesson_id=%s AND user_id=%s ORDER BY created_at", (lesson_id, user["id"])).fetchall()
@@ -596,8 +599,11 @@ class AppHandler(BaseHTTPRequestHandler):
                 correct = bool(data.get("correct"))
                 if game_type not in ("translate", "create_sentence", "unscramble", "match_words", "grammar_quiz", "listening", "word_search"):
                     return self.send_json(400, {"error": "Tipo de jogo inválido."})
-                if not db.execute("SELECT id FROM lessons WHERE id=%s AND student_id=%s", (lesson_id, user["id"])).fetchone():
+                attempt_lesson = db.execute("SELECT id,games_released FROM lessons WHERE id=%s AND student_id=%s", (lesson_id, user["id"])).fetchone()
+                if not attempt_lesson:
                     return self.send_json(403, {"error": "Lição não pertence a este aluno."})
+                if not attempt_lesson["games_released"]:
+                    return self.send_json(423, {"error": "Os jogos desta aula ainda não foram liberados pelo professor."})
                 db.execute("INSERT INTO lesson_game_progress(id,user_id,lesson_id,game_type,item_index,answer,correct) VALUES(%s,%s,%s,%s,%s,%s,%s)",
                     (uuid.uuid4().hex, user["id"], lesson_id, game_type, item_index, answer, int(correct)))
                 skill_event = {"translate": "writing", "create_sentence": "writing", "unscramble": "grammar", "match_words": "vocabulary", "grammar_quiz": "grammar", "listening": "listening", "word_search": "vocabulary"}[game_type]
@@ -791,11 +797,12 @@ class AppHandler(BaseHTTPRequestHandler):
             if path == "/api/games/content" and method == "GET":
                 if user["role"] != "student":
                     return self.send_json(403, {"error": "Área exclusiva do aluno."})
-                lesson_rows = db.execute("SELECT id,title,description,level,lesson_number,completed,created_at FROM lessons WHERE student_id=%s ORDER BY created_at ASC", (user["id"],)).fetchall()
+                lesson_rows = db.execute("SELECT id,title,description,level,lesson_number,completed,games_released,created_at FROM lessons WHERE student_id=%s ORDER BY created_at ASC", (user["id"],)).fetchall()
                 lessons_payload = []
                 for lesson_row in lesson_rows:
                     lesson_item = dict(lesson_row)
                     lesson_item["completed"] = bool(lesson_item["completed"])
+                    lesson_item["games_released"] = bool(lesson_item["games_released"])
 
                     game_rows = db.execute("SELECT game_type,payload FROM lesson_game_content WHERE lesson_id=%s", (lesson_item["id"],)).fetchall()
                     lesson_item["games"] = {row["game_type"]: json.loads(row["payload"]) for row in game_rows}
@@ -901,6 +908,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 data = self.json_body()
                 if "completed" in data:
                     db.execute("UPDATE lessons SET completed=%s WHERE id=%s", (int(bool(data["completed"])), lesson_id))
+                if "gamesReleased" in data:
+                    db.execute("UPDATE lessons SET games_released=%s WHERE id=%s", (int(bool(data["gamesReleased"])), lesson_id))
                 editable = ("title", "description", "level", "releaseDay", "lessonNumber")
                 if any(key in data for key in editable):
                     title = str(data.get("title", lesson["title"])).strip()[:120]
