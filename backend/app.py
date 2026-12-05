@@ -89,6 +89,7 @@ def initialize():
                 db.execute(statement)
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT ''")
+        db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_number INTEGER NOT NULL DEFAULT 0")
         db.execute("""CREATE TABLE IF NOT EXISTS lesson_audit (
             id TEXT PRIMARY KEY, lesson_id TEXT NOT NULL, student_id TEXT NOT NULL,
             lesson_title TEXT NOT NULL, action TEXT NOT NULL,
@@ -847,7 +848,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 created = []
                 for student in students:
                     lesson_id = uuid.uuid4().hex
-                    db.execute("INSERT INTO lessons(id,student_id,title,description,level,release_day,created_by) VALUES(%s,%s,%s,%s,%s,%s,%s)", (lesson_id, student["id"], title, str(data.get("description", "")).strip()[:12000], str(data.get("level", "")), int(data.get("releaseDay", 0)), staff["id"]))
+                    db.execute("INSERT INTO lessons(id,student_id,title,description,level,release_day,created_by,lesson_number) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)", (lesson_id, student["id"], title, str(data.get("description", "")).strip()[:12000], str(data.get("level", "")), int(data.get("releaseDay", 0)), staff["id"], max(1, int(data.get("lessonNumber", 1)))))
                     db.execute("INSERT INTO lesson_audit(id,lesson_id,student_id,lesson_title,action,actor_id,actor_name) VALUES(%s,%s,%s,%s,%s,%s,%s)", (uuid.uuid4().hex, lesson_id, student["id"], title, "created", staff["id"], staff["name"]))
                     created.append(lesson_id)
                 return self.send_json(201, {"lessonIds": created})
