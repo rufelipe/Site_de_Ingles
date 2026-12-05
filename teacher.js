@@ -177,6 +177,8 @@
       if (matchWords.length && matchWords.length !== 5) throw new Error('Match the Words precisa ter exatamente 5 pares.');
       if (grammarQuiz.length && (grammarQuiz.length !== 5 || grammarQuiz.some((q) => q.choices.length !== 4 || !q.choices.includes(q.answer)))) throw new Error('Grammar Quiz precisa ter 5 perguntas, 4 opções e a resposta correta em cada uma.');
       const wordList = String(data.get('gameWordSearch') || '').split(',').map((v) => v.trim().toUpperCase()).filter(Boolean);
+      if (wordList.some((word) => !/^[A-Z]{2,12}$/.test(word))) throw new Error('No caça-palavras, use palavras de 2 a 12 letras, sem acentos ou espaços.');
+      if (wordList.length > 12) throw new Error('O caça-palavras aceita até 12 palavras por aula.');
       const listeningText = String(data.get('gameListening') || '').trim();
       const games = {
         translate: translate.length ? translate : null,
