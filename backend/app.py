@@ -605,14 +605,20 @@ class AppHandler(BaseHTTPRequestHandler):
                     (uuid.uuid4().hex, user["id"], lesson_id, skill_event, 100 if correct else 0))
                 xp_earned = 10 if correct else 0
                 today = time.strftime("%Y-%m-%d")
+                previous_stats = db.execute("SELECT streak,last_active FROM game_stats WHERE user_id=%s", (user["id"],)).fetchone()
+                current_streak = int(previous_stats["streak"]) if previous_stats else 0
+                if correct and (not previous_stats or previous_stats["last_active"] != today):
+                    yesterday = time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))
+                    current_streak = current_streak + 1 if previous_stats and previous_stats["last_active"] == yesterday else 1
                 db.execute("""INSERT INTO game_stats(user_id,xp,correct_answers,streak,last_active)
                     VALUES(%s,%s,%s,%s,%s)
                     ON CONFLICT(user_id) DO UPDATE SET
                     xp=game_stats.xp+excluded.xp,
                     correct_answers=game_stats.correct_answers+excluded.correct_answers,
+                    streak=CASE WHEN excluded.correct_answers > 0 THEN excluded.streak ELSE game_stats.streak END,
                     last_active=CASE WHEN excluded.correct_answers > 0 THEN excluded.last_active ELSE game_stats.last_active END,
                     updated_at=CURRENT_TIMESTAMP""",
-                    (user["id"], xp_earned, int(correct), 1 if correct else 0, today if correct else ""))
+                    (user["id"], xp_earned, int(correct), current_streak, today if correct else ""))
                 stats = db.execute("SELECT xp,correct_answers,streak,last_active FROM game_stats WHERE user_id=%s", (user["id"],)).fetchone()
                 return self.send_json(201, {"saved": True, "xpEarned": xp_earned, "stats": dict(stats)})
 
