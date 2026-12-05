@@ -547,7 +547,7 @@ class AppHandler(BaseHTTPRequestHandler):
             parts = [part for part in path.split("/") if part]
 
 
-            if len(parts) == 3 and parts[1] == "lessons" and parts[2] and path.endswith("/games") and method in ("GET", "PUT"):
+            if len(parts) == 4 and parts[1] == "lessons" and parts[3] == "games" and method in ("GET", "PUT"):
                 lesson_id = parts[2]
                 lesson = db.execute("SELECT id,student_id FROM lessons WHERE id=%s", (lesson_id,)).fetchone()
                 if not lesson:
