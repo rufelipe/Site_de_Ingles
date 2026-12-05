@@ -610,7 +610,7 @@ class AppHandler(BaseHTTPRequestHandler):
                     ON CONFLICT(user_id) DO UPDATE SET
                     xp=game_stats.xp+excluded.xp,
                     correct_answers=game_stats.correct_answers+excluded.correct_answers,
-                    last_active=excluded.last_active,
+                    last_active=CASE WHEN excluded.correct_answers > 0 THEN excluded.last_active ELSE game_stats.last_active END,
                     updated_at=CURRENT_TIMESTAMP""",
                     (user["id"], xp_earned, int(correct), 1 if correct else 0, today if correct else ""))
                 stats = db.execute("SELECT xp,correct_answers,streak,last_active FROM game_stats WHERE user_id=%s", (user["id"],)).fetchone()
