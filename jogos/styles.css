@@ -127,10 +127,10 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
 .custom-task p{margin:0}.custom-task input,.custom-task select,.custom-game-card textarea,.custom-word-row input{min-width:0;padding:10px;border:1px solid #c9c9d8;border-radius:9px;font:inherit}
 .custom-task button,.custom-game-card button,.custom-word-row button{padding:10px 14px;border:0;border-radius:9px;background:#7652c8;color:white;font-weight:700;cursor:pointer}
 .custom-feedback{grid-column:1/-1;font-size:.9rem}.custom-feedback.is-correct{color:#17834b}.custom-feedback.is-wrong{color:#b43c3c}
-.custom-chips{color:#7652c8;font-weight:700}.custom-word-grid{display:grid;grid-template-columns:repeat(12,30px);gap:4px;margin:14px 0}.custom-word-grid span{display:grid;place-items:center;width:30px;height:30px;background:rgba(120,90,190,.12);border-radius:5px;font-weight:700}
+.custom-chips{color:#7652c8;font-weight:700}.custom-word-grid{display:grid;grid-template-columns:repeat(15,30px);gap:4px;margin:14px 0}.custom-word-grid span{display:grid;place-items:center;width:30px;height:30px;background:rgba(120,90,190,.12);border-radius:5px;font-weight:700}
 .custom-word-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.custom-word-row span{min-width:120px}.custom-word-row small{width:100%}
 .custom-play-audio{margin:10px 0}.custom-empty{padding:20px;background:rgba(120,90,190,.08);border-radius:12px}
-@media(max-width:700px){.custom-task{grid-template-columns:1fr}.custom-word-grid{grid-template-columns:repeat(12,minmax(18px,1fr))}.custom-word-grid span{width:auto;height:28px}.custom-lesson>header{display:block}}
+@media(max-width:700px){.custom-task{grid-template-columns:1fr}.custom-word-grid{grid-template-columns:repeat(15,minmax(18px,1fr))}.custom-word-grid span{width:auto;height:28px}.custom-lesson>header{display:block}}
 
 .custom-word-cell{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid rgba(120,90,190,.18);background:rgba(120,90,190,.08);border-radius:5px;font-weight:800;color:inherit;cursor:pointer}
 .custom-word-cell.selected{background:#7652c8;color:#fff}
