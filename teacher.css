@@ -192,3 +192,13 @@ body[data-view="teacher"] { color-scheme:dark; background:#08070b; }
 .teacher-release-status { color:var(--teacher-muted); font-size:11px; font-weight:700; }
 .teacher-release-status.is-released { color:#69d69a; }
 @media(max-width:650px) { .teacher-release-row { grid-template-columns:1fr; align-items:start; gap:8px; } }
+
+/* Editor de jogos: menu lateral por atividade */
+.teacher-game-editor{display:grid;grid-template-columns:minmax(190px,240px) minmax(0,1fr);gap:20px;align-items:start;margin-top:16px}
+.teacher-game-nav{display:flex;flex-direction:column;gap:7px;position:sticky;top:16px}
+.teacher-game-nav button{width:100%;padding:12px 14px;border:1px solid var(--teacher-border,#e5e7ef);border-radius:10px;background:#fff;color:var(--teacher-text,#30334a);text-align:left;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,border-color .15s}
+.teacher-game-nav button:hover{border-color:#a99aff;background:#faf9ff}
+.teacher-game-nav button.active{border-color:#8b78ef;background:#f1efff;color:#5e48c9}
+.teacher-game-fields{min-width:0;padding:16px;border:1px solid var(--teacher-border,#e5e7ef);border-radius:12px;background:#fff}
+.teacher-game-panel[hidden]{display:none!important}
+@media(max-width:760px){.teacher-game-editor{grid-template-columns:1fr}.teacher-game-nav{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.teacher-game-nav button{font-size:12px;padding:10px}.teacher-game-fields{padding:12px}}
