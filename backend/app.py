@@ -696,7 +696,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 item_index = max(0, min(100, int(data.get("itemIndex", 0))))
                 answer = str(data.get("answer", ""))[:2000]
                 correct = bool(data.get("correct"))
-                if game_type not in ("translate", "create_sentence", "unscramble", "match_words", "grammar_quiz", "listening", "word_search"):                    return self.send_json(400, {"error": "Tipo de jogo inválido."})
+                if game_type not in ("translate", "create_sentence", "unscramble", "match_words", "grammar_quiz", "listening", "word_search"):
+                    return self.send_json(400, {"error": "Tipo de jogo inválido."})
                 attempt_lesson = db.execute("SELECT id,games_released FROM lessons WHERE id=%s AND student_id=%s", (lesson_id, user["id"])).fetchone()
                 if not attempt_lesson:
                     return self.send_json(403, {"error": "Lição não pertence a este aluno."})
@@ -995,7 +996,8 @@ class AppHandler(BaseHTTPRequestHandler):
 
             if len(parts) == 3 and parts[1] == "lessons" and method in ("PATCH", "DELETE"):
                 lesson_id = parts[2]
-                lesson = db.execute("SELECT * FROM lessons WHERE id=%s", (lesson_id,)).fetchone()                if not lesson:
+                lesson = db.execute("SELECT * FROM lessons WHERE id=%s", (lesson_id,)).fetchone()
+                if not lesson:
                     return self.send_json(404, {"error": "Lição não encontrada."})
                 if user["role"] == "student" and lesson["student_id"] != user["id"]:
                     return self.send_json(403, {"error": "Acesso negado."})
