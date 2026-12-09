@@ -2534,3 +2534,18 @@ body[data-background="galaxy"] .language-control {
 .password-visibility-button { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: #64748b; cursor: pointer; }
 .password-visibility-button:hover { color: #263b66; }
 .password-visibility-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+
+/* Campo de senha escuro somente no login do professor; o aluno mantém o estilo original. */
+body[data-role="professor"] .login-password-control input {
+  border-color: #45394f;
+  background: #211b29;
+  color: #f7f2ff;
+}
+body[data-role="professor"] .login-password-control input::placeholder {
+  color: #a89bb5;
+}
+body[data-role="professor"] .login-password-control input:focus {
+  border-color: #a354f2;
+  box-shadow: 0 0 0 3px rgba(163, 84, 242, 0.18);
+}
