@@ -115,6 +115,105 @@ def initialize():
             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY(lesson_id, game_type)
         )""")
+        # Nova estrutura: biblioteca global de lições e jogos; a tabela lessons continua
+        # representando a atribuição individual de uma lição a cada aluno.
+        db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS library_lesson_id TEXT NOT NULL DEFAULT ''")
+        db.execute("""CREATE TABLE IF NOT EXISTS lesson_library (
+            id TEXT PRIMARY KEY,
+            lesson_number INTEGER NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            level TEXT NOT NULL DEFAULT '',
+            created_by TEXT NOT NULL DEFAULT '',
+            legacy_group_id TEXT UNIQUE,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS lesson_library_attachments (
+            id TEXT PRIMARY KEY,
+            library_lesson_id TEXT NOT NULL REFERENCES lesson_library(id) ON DELETE CASCADE,
+            name TEXT NOT NULL,
+            mime_type TEXT NOT NULL,
+            size INTEGER NOT NULL,
+            content BYTEA NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""")
+        db.execute("""CREATE TABLE IF NOT EXISTS lesson_library_games (
+            library_lesson_id TEXT NOT NULL REFERENCES lesson_library(id) ON DELETE CASCADE,
+            game_type TEXT NOT NULL,
+            payload TEXT NOT NULL DEFAULT '{}',
+            updated_by TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY(library_lesson_id, game_type)
+        )""")
+        db.execute("CREATE INDEX IF NOT EXISTS lessons_library_student_idx ON lessons(library_lesson_id, student_id)")
+        db.execute("CREATE INDEX IF NOT EXISTS lesson_library_number_idx ON lesson_library(lesson_number)")
+
+        # Migração idempotente: agrupa cópias antigas da mesma aula pelo lesson_group_id.
+        # Nenhuma tabela ou registro antigo é removido; anexos, jogos e progresso originais
+        # permanecem disponíveis enquanto a nova interface passa a usar a biblioteca.
+        legacy_lessons = db.execute("""
+            SELECT l.*, COALESCE(NULLIF(l.lesson_group_id, ''), l.id) AS legacy_key
+            FROM lessons l
+            ORDER BY l.created_at ASC, l.id ASC
+        """).fetchall()
+        for legacy in legacy_lessons:
+            legacy_key = legacy["legacy_key"]
+            library_id = legacy_key
+            db.execute("""
+                INSERT INTO lesson_library(
+                    id, lesson_number, title, description, level, created_by, legacy_group_id, created_at
+                ) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)
+                ON CONFLICT(id) DO NOTHING
+            """, (
+                library_id, max(1, int(legacy["lesson_number"] or 1)), legacy["title"],
+                legacy["description"] or "", legacy["level"] or "", legacy["created_by"] or "",
+                legacy_key, legacy["created_at"]
+            ))
+            db.execute(
+                "UPDATE lessons SET library_lesson_id=%s WHERE id=%s AND (library_lesson_id='' OR library_lesson_id IS NULL)",
+                (library_id, legacy["id"])
+            )
+
+            # Copia anexos para a biblioteca apenas quando a versão canônica ainda não tem arquivos.
+            existing_files = db.execute(
+                "SELECT 1 FROM lesson_library_attachments WHERE library_lesson_id=%s LIMIT 1",
+                (library_id,)
+            ).fetchone()
+            if not existing_files:
+                old_files = db.execute(
+                    "SELECT name,mime_type,size,content,created_at FROM attachments WHERE lesson_id=%s ORDER BY created_at",
+                    (legacy["id"],)
+                ).fetchall()
+                for old_file in old_files:
+                    db.execute("""
+                        INSERT INTO lesson_library_attachments(
+                            id,library_lesson_id,name,mime_type,size,content,created_at
+                        ) VALUES(%s,%s,%s,%s,%s,%s,%s)
+                    """, (
+                        uuid.uuid4().hex, library_id, old_file["name"], old_file["mime_type"],
+                        old_file["size"], old_file["content"], old_file["created_at"]
+                    ))
+
+            # Jogos que antes eram duplicados por aluno passam a ter uma cópia na biblioteca.
+            old_games = db.execute(
+                "SELECT game_type,payload,updated_by,updated_at FROM lesson_game_content WHERE lesson_id=%s",
+                (legacy["id"],)
+            ).fetchall()
+            for old_game in old_games:
+                db.execute("""
+                    INSERT INTO lesson_library_games(
+                        library_lesson_id,game_type,payload,updated_by,updated_at
+                    ) VALUES(%s,%s,%s,%s,%s)
+                    ON CONFLICT(library_lesson_id,game_type) DO UPDATE SET
+                        payload=excluded.payload,
+                        updated_by=excluded.updated_by,
+                        updated_at=excluded.updated_at
+                    WHERE excluded.updated_at >= lesson_library_games.updated_at
+                """, (
+                    library_id, old_game["game_type"], old_game["payload"],
+                    old_game["updated_by"], old_game["updated_at"]
+                ))
+
         db.execute("""CREATE TABLE IF NOT EXISTS lesson_game_progress (
             id TEXT PRIMARY KEY,
             user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -297,8 +396,7 @@ def generate_gemini_game_questions(source_text, mode, lesson_title, lesson_level
     deadline = time.monotonic() + 20
     for model in available_models:
         remaining = deadline - time.monotonic()
-        if remaining <= 0:
-            errors.append("Tempo máximo de failover atingido.")
+        if remaining <= 0:            errors.append("Tempo máximo de failover atingido.")
             break
         try:
             url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
@@ -597,8 +695,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 item_index = max(0, min(100, int(data.get("itemIndex", 0))))
                 answer = str(data.get("answer", ""))[:2000]
                 correct = bool(data.get("correct"))
-                if game_type not in ("translate", "create_sentence", "unscramble", "match_words", "grammar_quiz", "listening", "word_search"):
-                    return self.send_json(400, {"error": "Tipo de jogo inválido."})
+                if game_type not in ("translate", "create_sentence", "unscramble", "match_words", "grammar_quiz", "listening", "word_search"):                    return self.send_json(400, {"error": "Tipo de jogo inválido."})
                 attempt_lesson = db.execute("SELECT id,games_released FROM lessons WHERE id=%s AND student_id=%s", (lesson_id, user["id"])).fetchone()
                 if not attempt_lesson:
                     return self.send_json(403, {"error": "Lição não pertence a este aluno."})
@@ -897,8 +994,7 @@ class AppHandler(BaseHTTPRequestHandler):
 
             if len(parts) == 3 and parts[1] == "lessons" and method in ("PATCH", "DELETE"):
                 lesson_id = parts[2]
-                lesson = db.execute("SELECT * FROM lessons WHERE id=%s", (lesson_id,)).fetchone()
-                if not lesson:
+                lesson = db.execute("SELECT * FROM lessons WHERE id=%s", (lesson_id,)).fetchone()                if not lesson:
                     return self.send_json(404, {"error": "Lição não encontrada."})
                 if user["role"] == "student" and lesson["student_id"] != user["id"]:
                     return self.send_json(403, {"error": "Acesso negado."})
