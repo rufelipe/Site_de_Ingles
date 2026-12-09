@@ -396,7 +396,8 @@ def generate_gemini_game_questions(source_text, mode, lesson_title, lesson_level
     deadline = time.monotonic() + 20
     for model in available_models:
         remaining = deadline - time.monotonic()
-        if remaining <= 0:            errors.append("Tempo máximo de failover atingido.")
+        if remaining <= 0:
+            errors.append("Tempo máximo de failover atingido.")
             break
         try:
             url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
