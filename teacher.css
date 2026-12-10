@@ -214,3 +214,16 @@ body[data-view="teacher"] { color-scheme:dark; background:#08070b; }
 .teacher-game-nav button:disabled{opacity:.48;cursor:not-allowed;background:#f2f2f5;color:#777;border-style:dashed}
 .teacher-game-nav button:disabled:hover{border-color:var(--teacher-border,#e5e7ef);background:#f2f2f5}
 @media(max-width:700px){.teacher-pdf-row{grid-template-columns:1fr}.teacher-save-bottom{justify-content:stretch}.teacher-save-bottom .teacher-button{width:100%}}
+
+/* Biblioteca compacta em quadro rolável, com ações por ícone */
+.teacher-library-scroll{max-height:360px;overflow-y:auto;border:1px solid var(--teacher-border,#30233e);border-radius:12px;background:var(--teacher-surface,#17131d)}
+.teacher-library-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:54px;padding:10px 14px;border-bottom:1px solid var(--teacher-border,#30233e)}
+.teacher-library-row:last-child{border-bottom:0}
+.teacher-library-row>strong{min-width:0;overflow-wrap:anywhere;font-size:13px;font-weight:650;color:var(--teacher-text,#f7f2ff)}
+.teacher-library-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.teacher-library-file-input{display:none}
+.teacher-icon-button{display:grid;place-items:center;width:34px;height:34px;padding:7px;border:1px solid #59416f;border-radius:8px;background:#2a2035;color:#d9b8ff;cursor:pointer;font-size:21px;line-height:1}
+.teacher-icon-button:hover{background:#3a2a4b;border-color:#a354f2}
+.teacher-icon-button.delete{border-color:#63343e;background:#351d27;color:#ffb6c1}
+.teacher-icon-button.delete:hover{background:#512631}
+@media(max-width:520px){.teacher-library-row{padding:9px;gap:8px}.teacher-library-actions{gap:5px}.teacher-icon-button{width:32px;height:32px}}
