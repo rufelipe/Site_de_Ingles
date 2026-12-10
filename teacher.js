@@ -120,6 +120,7 @@
     if (tab === 'overview') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PAINEL DE GESTÃO</p><h1 class="teacher-heading">Olá, ${esc(currentUser.name)}</h1><p class="teacher-muted">Acompanhe alunos, lições e resultados.</p></div></div><div class="teacher-grid teacher-stats-grid"><article class="teacher-card teacher-stat-card"><p class="teacher-muted">Alunos cadastrados</p><strong class="teacher-stat">${students.length}</strong></article><article class="teacher-card teacher-stat-card"><p class="teacher-muted">Lições cadastradas</p><strong class="teacher-stat">${lessons.length}</strong></article><article class="teacher-card teacher-stat-card"><p class="teacher-muted">Lições concluídas</p><strong class="teacher-stat">${completed}</strong></article></div><article class="teacher-card"><h2>Dados atualizados</h2><p class="teacher-muted">As alterações feitas aqui são compartilhadas pelo servidor.</p><button class="teacher-button" data-action="refresh">Atualizar dados</button></article>`;
 
     if (tab === 'students') {
+      if (!can('students') && can('lessons')) studentSection = 'manage';
       if (!selectedManagementStudent && students.length) selectedManagementStudent = students[0].id;
       const assignedForStudent = lessons.filter((lesson) => String(lesson.student_id) === String(selectedManagementStudent));
       const availableLibraryLessons = libraryLessons.filter((item) => !assignedForStudent.some((assigned) => assigned.library_lesson_id === item.id));
