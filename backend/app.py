@@ -92,6 +92,7 @@ def initialize():
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_number INTEGER NOT NULL DEFAULT 0")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_group_id TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS games_released INTEGER NOT NULL DEFAULT 0")
+        db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_released INTEGER NOT NULL DEFAULT 1")
         db.execute("""CREATE TABLE IF NOT EXISTS lesson_audit (
             id TEXT PRIMARY KEY, lesson_id TEXT NOT NULL, student_id TEXT NOT NULL,
             lesson_title TEXT NOT NULL, action TEXT NOT NULL,
@@ -647,6 +648,130 @@ class AppHandler(BaseHTTPRequestHandler):
                 return
             parts = [part for part in path.split("/") if part]
 
+
+            if path == "/api/lesson-library" and method in ("GET", "POST"):
+                staff = self.require_staff(db, user)
+                if not staff:
+                    return
+                if method == "GET":
+                    rows = db.execute("SELECT * FROM lesson_library ORDER BY lesson_number,created_at").fetchall()
+                    result = []
+                    for row in rows:
+                        item = dict(row)
+                        item["attachments"] = [dict(file) for file in db.execute(
+                            "SELECT id,name,mime_type AS type,size FROM lesson_library_attachments WHERE library_lesson_id=%s ORDER BY created_at",
+                            (row["id"],)
+                        ).fetchall()]
+                        item["games"] = {game["game_type"]: json.loads(game["payload"]) for game in db.execute(
+                            "SELECT game_type,payload FROM lesson_library_games WHERE library_lesson_id=%s", (row["id"],)
+                        ).fetchall()}
+                        result.append(item)
+                    return self.send_json(200, {"lessons": result})
+                data = self.json_body()
+                entries = data.get("lessons", [])
+                if not isinstance(entries, list) or not entries or len(entries) > 30:
+                    return self.send_json(400, {"error": "Envie de 1 a 30 lições por vez."})
+                created = []
+                for entry in entries:
+                    number = int(entry.get("lessonNumber", 0))
+                    title = str(entry.get("title", "")).strip()[:160]
+                    file_data = entry.get("pdf") or {}
+                    filename = str(file_data.get("name", "")).strip()[:255]
+                    mime = str(file_data.get("type", "application/pdf"))[:120]
+                    encoded = str(file_data.get("data", ""))
+                    if number < 1 or number > 999 or not title or not filename.lower().endswith(".pdf") or not encoded:
+                        return self.send_json(400, {"error": "Cada lição precisa de número, nome e um arquivo PDF."})
+                    try:
+                        binary = base64.b64decode(encoded, validate=True)
+                    except Exception:
+                        return self.send_json(400, {"error": "Um dos arquivos PDF está inválido."})
+                    if len(binary) > 18 * 1024 * 1024 or not binary.startswith(b"%PDF-"):
+                        return self.send_json(400, {"error": "Cada PDF deve ser válido e ter no máximo 18 MB."})
+                    lesson_id = uuid.uuid4().hex
+                    db.execute("""INSERT INTO lesson_library(id,lesson_number,title,created_by)
+                        VALUES(%s,%s,%s,%s)""", (lesson_id, number, title, staff["id"]))
+                    db.execute("""INSERT INTO lesson_library_attachments(id,library_lesson_id,name,mime_type,size,content)
+                        VALUES(%s,%s,%s,%s,%s,%s)""",
+                        (uuid.uuid4().hex, lesson_id, filename, mime, len(binary), binary))
+                    created.append(lesson_id)
+                return self.send_json(201, {"created": created})
+
+            if len(parts) == 4 and parts[1] == "lesson-library" and parts[3] == "games" and method in ("GET", "PUT"):
+                staff = self.require_staff(db, user) if user["role"] != "student" else None
+                library_id = parts[2]
+                library = db.execute("SELECT id FROM lesson_library WHERE id=%s", (library_id,)).fetchone()
+                if not library:
+                    return self.send_json(404, {"error": "Lição não encontrada na biblioteca."})
+                if method == "GET":
+                    if not staff:
+                        return self.send_json(403, {"error": "Acesso permitido somente à equipe."})
+                    rows = db.execute("SELECT game_type,payload FROM lesson_library_games WHERE library_lesson_id=%s", (library_id,)).fetchall()
+                    return self.send_json(200, {"games": {row["game_type"]: json.loads(row["payload"]) for row in rows}})
+                if not staff:
+                    return
+                games = self.json_body().get("games", {})
+                if not isinstance(games, dict):
+                    return self.send_json(400, {"error": "Conteúdo dos jogos inválido."})
+                expected = {"translate": 3, "create_sentence": 3, "unscramble": 3, "grammar_quiz": 5}
+                for game_type, count in expected.items():
+                    if not isinstance(games.get(game_type), list) or len(games[game_type]) != count:
+                        return self.send_json(400, {"error": "A atividade " + game_type + " precisa ter exatamente " + str(count) + " itens."})
+                if not isinstance(games.get("listening"), dict) or not games["listening"].get("data"):
+                    return self.send_json(400, {"error": "Envie o áudio da atividade Listening."})
+                crossword = games.get("crossword", {}).get("entries", [])
+                if not isinstance(crossword, list) or len(crossword) < 3 or any(not x.get("word") or not x.get("clue") for x in crossword):
+                    return self.send_json(400, {"error": "Palavras cruzadas precisa ter ao menos 3 palavras e dicas."})
+                games["match_words"] = {"disabled": True}
+                if len(json.dumps(games, ensure_ascii=False)) > 25000000:
+                    return self.send_json(400, {"error": "O conteúdo dos jogos está muito grande."})
+                for game_type, payload in games.items():
+                    db.execute("""INSERT INTO lesson_library_games(library_lesson_id,game_type,payload,updated_by,updated_at)
+                        VALUES(%s,%s,%s,%s,CURRENT_TIMESTAMP)
+                        ON CONFLICT(library_lesson_id,game_type) DO UPDATE SET payload=excluded.payload,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP""",
+                        (library_id, game_type, json.dumps(payload, ensure_ascii=False), staff["id"]))
+                return self.send_json(200, {"saved": True})
+
+            if len(parts) == 3 and parts[1] == "lesson-library" and method == "DELETE":
+                staff = self.require_staff(db, user)
+                if not staff:
+                    return
+                library_id = parts[2]
+                if not db.execute("SELECT id FROM lesson_library WHERE id=%s", (library_id,)).fetchone():
+                    return self.send_json(404, {"error": "Lição não encontrada."})
+                assigned = db.execute("SELECT COUNT(*) AS total FROM lessons WHERE library_lesson_id=%s", (library_id,)).fetchone()["total"]
+                if assigned:
+                    return self.send_json(409, {"error": "Esta lição já foi atribuída a alunos e não pode ser apagada para preservar o histórico."})
+                db.execute("DELETE FROM lesson_library WHERE id=%s", (library_id,))
+                return self.send_json(200, {"ok": True})
+
+            if path == "/api/lesson-assignments" and method == "POST":
+                staff = self.require_staff(db, user)
+                if not staff:
+                    return
+                data = self.json_body()
+                library_id = str(data.get("libraryLessonId", ""))
+                student_ids = list(dict.fromkeys(data.get("studentIds", [])))
+                library = db.execute("SELECT * FROM lesson_library WHERE id=%s", (library_id,)).fetchone()
+                if not library or not student_ids:
+                    return self.send_json(400, {"error": "Selecione uma lição e pelo menos um aluno."})
+                created = []
+                for student_id in student_ids:
+                    student = db.execute("SELECT id FROM users WHERE id=%s AND role='student' AND active=1", (student_id,)).fetchone()
+                    if not student:
+                        continue
+                    existing = db.execute("SELECT id FROM lessons WHERE student_id=%s AND library_lesson_id=%s", (student_id, library_id)).fetchone()
+                    if existing:
+                        continue
+                    lesson_id = uuid.uuid4().hex
+                    group_id = uuid.uuid4().hex
+                    db.execute("""INSERT INTO lessons(id,student_id,title,description,level,release_day,created_by,lesson_number,lesson_group_id,library_lesson_id,lesson_released,games_released)
+                        VALUES(%s,%s,%s,%s,%s,0,%s,%s,%s,%s,0,0)""",
+                        (lesson_id, student_id, library["title"], library["description"], library["level"], staff["id"], library["lesson_number"], group_id, library_id))
+                    db.execute("""INSERT INTO lesson_audit(id,lesson_id,student_id,lesson_title,action,actor_id,actor_name)
+                        VALUES(%s,%s,%s,%s,'created',%s,%s)""",
+                        (uuid.uuid4().hex, lesson_id, student_id, library["title"], staff["id"], staff["name"]))
+                    created.append(lesson_id)
+                return self.send_json(201, {"lessonIds": created, "alreadyAssigned": len(student_ids) - len(created)})
 
             if len(parts) == 4 and parts[1] == "lessons" and parts[3] == "games" and method in ("GET", "PUT"):
                 lesson_id = parts[2]
