@@ -380,24 +380,55 @@ def grade_custom_activity_with_gemini(game_type, source, student_answer, audio=N
 
 
 def generate_crossword_clues_with_gemini(words):
+    clean_words = [str(word).strip().upper() for word in words]
+    if not 3 <= len(clean_words) <= 20:
+        raise ValueError("Informe de 3 a 20 palavras para as palavras cruzadas.")
+
     prompt = (
-        "Você é professor de inglês para brasileiros. Crie uma dica curta e clara EM INGLÊS para cada palavra da lista. "
-        "As dicas devem permitir descobrir exatamente a palavra, sem incluir a própria palavra nem suas letras iniciais. "
-        "Não altere, traduza ou omita nenhuma palavra. Responda somente JSON válido no formato "
-        "Retorne um objeto JSON com a chave entries, contendo uma lista de objetos com word e clue. "
-        "Palavras: " + json.dumps(words, ensure_ascii=False)
+        "Você é um professor de inglês para brasileiros. Gere uma dica curta e objetiva, EM INGLÊS, "
+        "para cada palavra da lista. Cada dica deve ajudar o aluno a descobrir a palavra, sem revelar "
+        "a própria resposta. Preserve exatamente as palavras fornecidas e mantenha a mesma ordem. "
+        "Não acrescente, remova, traduza ou modifique palavras. "
+        "Responda exclusivamente com um objeto JSON neste formato exato: "
+        '{"entries":[{"word":"APPLE","clue":"A round fruit that can be red or green."}]}. '
+        "A lista entries deve conter exatamente " + str(len(clean_words)) + " objetos. "
+        "Palavras: " + json.dumps(clean_words, ensure_ascii=False)
     )
-    result = gemini_json_response([{"text": prompt}], temperature=0.25, max_tokens=1200, timeout=40)
+    result = gemini_json_response([{"text": prompt}], temperature=0.1, max_tokens=2200, timeout=60)
     entries = result.get("entries")
-    if not isinstance(entries, list) or len(entries) != len(words):
-        raise ValueError("A IA não criou todas as dicas das palavras cruzadas.")
-    by_word = {str(item.get("word", "")).upper(): str(item.get("clue", "")).strip() for item in entries}
+    if not isinstance(entries, list):
+        # Compatibilidade com respostas da IA que retornem as dicas em uma lista simples.
+        clues = result.get("clues")
+        if isinstance(clues, list):
+            entries = [
+                {"word": clean_words[index], "clue": clue}
+                for index, clue in enumerate(clues[:len(clean_words)])
+            ]
+    if not isinstance(entries, list) or len(entries) != len(clean_words):
+        raise ValueError("A IA retornou uma quantidade diferente de dicas.")
+
     normalized = []
-    for word in words:
-        clue = by_word.get(word.upper(), "")
+    for index, word in enumerate(clean_words):
+        item = entries[index]
+        if isinstance(item, str):
+            clue = item.strip()
+        elif isinstance(item, dict):
+            clue = str(item.get("clue") or item.get("hint") or item.get("definition") or "").strip()
+            returned_word = str(item.get("word") or "").strip().upper()
+            if returned_word and returned_word != word:
+                # Alguns modelos reorganizam a lista; a resposta é associada pela palavra.
+                matching = next(
+                    (str(candidate.get("clue") or candidate.get("hint") or candidate.get("definition") or "").strip()
+                     for candidate in entries if isinstance(candidate, dict)
+                     and str(candidate.get("word") or "").strip().upper() == word),
+                    ""
+                )
+                clue = matching or clue
+        else:
+            clue = ""
         if not clue:
-            raise ValueError("Uma das dicas das palavras cruzadas ficou vazia.")
-        normalized.append({"word": word.upper(), "clue": clue[:240]})
+            raise ValueError("A IA deixou uma das dicas vazia.")
+        normalized.append({"word": word, "clue": clue[:240]})
     return normalized
 
 
