@@ -384,7 +384,7 @@ def generate_crossword_clues_with_gemini(words):
         "Você é professor de inglês para brasileiros. Crie uma dica curta e clara EM INGLÊS para cada palavra da lista. "
         "As dicas devem permitir descobrir exatamente a palavra, sem incluir a própria palavra nem suas letras iniciais. "
         "Não altere, traduza ou omita nenhuma palavra. Responda somente JSON válido no formato "
-        "{\\"entries\\":[{\\"word\\":\\\"...\\\", \\"clue\\":\\\"...\\\"}]}. "
+        "Retorne um objeto JSON com a chave entries, contendo uma lista de objetos com word e clue. "
         "Palavras: " + json.dumps(words, ensure_ascii=False)
     )
     result = gemini_json_response([{"text": prompt}], temperature=0.25, max_tokens=1200, timeout=40)
