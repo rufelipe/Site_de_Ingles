@@ -689,8 +689,8 @@ class AppHandler(BaseHTTPRequestHandler):
                     if len(binary) > 18 * 1024 * 1024 or not binary.startswith(b"%PDF-"):
                         return self.send_json(400, {"error": "Cada PDF deve ser válido e ter no máximo 18 MB."})
                     total_bytes += len(binary)
-                    if total_bytes > 45 * 1024 * 1024:
-                        return self.send_json(400, {"error": "O tamanho total dos PDFs deve ser de até 45 MB."})
+                    if total_bytes > 38 * 1024 * 1024:
+                        return self.send_json(400, {"error": "O tamanho total dos PDFs deve ser de até 38 MB."})
                     prepared.append((number, title, filename, mime, binary))
                 created = []
                 for number, title, filename, mime, binary in prepared:
