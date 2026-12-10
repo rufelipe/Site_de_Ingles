@@ -139,3 +139,14 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
 .custom-word-hint.found{text-decoration:line-through;opacity:.6}
 .custom-selection{font-weight:700;min-height:1.4em}
 @media(max-width:700px){.custom-word-grid{grid-template-columns:repeat(12,minmax(18px,1fr))}.custom-word-cell{width:auto;height:28px;padding:0}}
+
+
+.custom-listening-audio{display:block;width:min(100%,560px);margin:14px 0}
+.custom-crossword-list{display:grid;gap:12px;margin-top:14px}
+.custom-crossword-clue{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:end;padding:12px;border:1px solid rgba(120,90,190,.18);border-radius:10px}
+.custom-crossword-clue label{display:grid;gap:7px;font-weight:600}
+.custom-crossword-clue label small{font-weight:400;opacity:.7}
+.custom-crossword-clue input{width:100%;min-width:0;padding:10px;border:1px solid rgba(120,90,190,.3);border-radius:8px;background:transparent;color:inherit}
+.custom-crossword-clue button{padding:10px 14px;border:0;border-radius:8px;background:#7652c8;color:#fff;font-weight:700;cursor:pointer}
+.custom-crossword-clue .custom-feedback{grid-column:1/-1}
+@media(max-width:600px){.custom-crossword-clue{grid-template-columns:1fr}.custom-crossword-clue button{width:100%}}
