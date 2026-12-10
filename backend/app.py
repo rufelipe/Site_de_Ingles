@@ -225,7 +225,6 @@ def initialize():
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
         db.execute("CREATE INDEX IF NOT EXISTS lesson_game_progress_user_lesson_idx ON lesson_game_progress(user_id, lesson_id, game_type)")
-        db.execute("ALTER TABLE game_attempts ADD COLUMN IF NOT EXISTS question_id TEXT NOT NULL DEFAULT ''")
         db.execute("""CREATE TABLE IF NOT EXISTS game_stats (
             user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
             xp INTEGER NOT NULL DEFAULT 0,
@@ -243,6 +242,7 @@ def initialize():
             xp_earned INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
+        db.execute("ALTER TABLE game_attempts ADD COLUMN IF NOT EXISTS question_id TEXT NOT NULL DEFAULT ''")
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_idx ON users (LOWER(username))")
         existing = db.execute("SELECT id FROM users WHERE LOWER(username) = LOWER(%s)", (username,)).fetchone()
         if not existing:
