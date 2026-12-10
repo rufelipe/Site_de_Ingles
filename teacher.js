@@ -6,7 +6,7 @@
   let users = [];
   let lessons = [];
   let libraryLessons = [];
-  let currentListeningAudio = null;
+  let currentListeningAudio = null;\n  let listeningRecorder = null;
   let lessonHistory = [];
   let feedback = [];
   let tab = 'overview';
@@ -103,6 +103,8 @@
       });
       portal.querySelectorAll('[data-game-panel]').forEach((panel) => { panel.hidden = panel.dataset.gamePanel !== activeGameSection; });
     }));
+    $('[data-action="record-audio"]', portal)?.addEventListener('click', startListeningRecording);
+    $('[data-action="stop-audio"]', portal)?.addEventListener('click', () => listeningRecorder?.stop());
     $('[data-action="save-games"]', portal)?.addEventListener('submit', saveLessonGames);
     $('[data-action="games-student"]', portal)?.addEventListener('change', (event) => { selectedGamesStudent = event.target.value; selectedGamesLesson = ''; render(); });
     portal.querySelectorAll('[data-action="release-games"]').forEach((input) => input.addEventListener('change', () => toggleGamesRelease(input.dataset.id, input.checked)));
@@ -151,12 +153,12 @@
       <article class="teacher-card"><label class="teacher-field">Selecionar lição<select data-action="games-lesson"><option value="">Selecione uma lição</option>${libraryLessons.map((lesson) => `<option value="${esc(lesson.id)}" ${selectedGamesLesson === lesson.id ? 'selected' : ''}>Lição ${Number(lesson.lesson_number)} · ${esc(lesson.title)}</option>`).join('')}</select></label></article>
       ${selectedLesson ? `<article class="teacher-card"><h2>Atividades da Lição ${Number(selectedLesson.lesson_number)} · ${esc(selectedLesson.title)}</h2><p class="teacher-muted">O professor preenche cada atividade. Match the Words permanece bloqueada por enquanto.</p><form class="teacher-form" data-action="save-games"><div class="teacher-game-editor"><nav class="teacher-game-nav" aria-label="Tipos de jogos"><button type="button" data-game-section="translate" class="${activeGameSection === 'translate' ? 'active' : ''}">Translate · 3</button><button type="button" data-game-section="create-sentence" class="${activeGameSection === 'create-sentence' ? 'active' : ''}">Create a Sentence · 3</button><button type="button" data-game-section="unscramble" class="${activeGameSection === 'unscramble' ? 'active' : ''}">Unscramble · 3</button><button type="button" data-game-section="match" disabled aria-disabled="true" title="Atividade temporariamente bloqueada">Match the Words · 5 (bloqueado)</button><button type="button" data-game-section="grammar" class="${activeGameSection === 'grammar' ? 'active' : ''}">Grammar Quiz · 5</button><button type="button" data-game-section="listening" class="${activeGameSection === 'listening' ? 'active' : ''}">Listening · 1 áudio</button><button type="button" data-game-section="crossword" class="${activeGameSection === 'crossword' ? 'active' : ''}">Palavras cruzadas · 1</button></nav><div class="teacher-game-fields">
       <label data-game-panel="translate" class="teacher-field teacher-game-panel">Translate — exatamente 3 frases em inglês<textarea name="gameTranslate" rows="4" placeholder="I like coffee.&#10;Do you like coffee?&#10;She likes coffee."></textarea><small>Digite somente uma frase em inglês por linha. Não precisa informar a tradução: a IA corrigirá a resposta do aluno em português, explicando o significado, a grafia e a pontuação básica.</small></label>
-      <label data-game-panel="create-sentence" class="teacher-field teacher-game-panel" hidden>Create a Sentence — exatamente 3 desafios<textarea name="gameCreateSentence" rows="4" placeholder="Use a palavra happy | I am happy.&#10;Use a expressão every day | I study English every day.&#10;Use a palavra teacher | My mother is a teacher."></textarea><small>Uma atividade por linha: palavra/orientação | frase esperada.</small></label>
-      <label data-game-panel="unscramble" class="teacher-field teacher-game-panel" hidden>Unscramble — exatamente 3 frases<textarea name="gameUnscramble" rows="4" placeholder="I like learning English.&#10;She goes to school.&#10;They are my friends."></textarea><small>Informe a frase na ordem correta. O aluno deverá reorganizar as palavras.</small></label>
+      <label data-game-panel="create-sentence" class="teacher-field teacher-game-panel" hidden>Create a Sentence — exatamente 3 atividades<textarea name="gameCreateSentence" rows="4" placeholder="Happy - like - soccer&#10;She - play - tennis&#10;I - study - English"></textarea><small>Uma atividade por linha. Separe com hífen (-) todas as palavras que o aluno deverá usar para criar uma frase. Ao apertar Enter, você cria a próxima atividade.</small></label>
+      <label data-game-panel="unscramble" class="teacher-field teacher-game-panel" hidden>Unscramble — exatamente 3 frases<textarea name="gameUnscramble" rows="4" placeholder="I like learning English.&#10;She goes to school.&#10;They are my friends."></textarea><small>Digite uma frase correta por linha. O sistema embaralha as palavras para o aluno, e a IA corrige a ordem que ele montar.</small></label>
       <label data-game-panel="match" class="teacher-field teacher-game-panel" hidden>Match the Words — bloqueado<textarea name="gameMatch" rows="3" disabled placeholder="Esta atividade será implementada futuramente com associação entre palavras e imagens."></textarea></label>
-      <label data-game-panel="grammar" class="teacher-field teacher-game-panel" hidden>Grammar Quiz — exatamente 5 perguntas<textarea name="gameGrammar" rows="6" placeholder="She ___ a student. | am; is; are; be | is | Usamos is com she."></textarea><small>Uma por linha: pergunta | alternativa 1; alternativa 2; alternativa 3; alternativa 4 | resposta correta | explicação.</small></label>
-      <label data-game-panel="listening" class="teacher-field teacher-game-panel" hidden>Listening — envie 1 arquivo de áudio<input name="gameListeningAudio" type="file" accept="audio/*"><small>O áudio será reproduzido pelo aluno. Se estiver editando, deixe vazio para manter o áudio já salvo.</small><span id="current-listening-name" class="teacher-muted"></span></label>
-      <label data-game-panel="crossword" class="teacher-field teacher-game-panel" hidden>Palavras cruzadas — 1 atividade<textarea name="gameCrossword" rows="6" placeholder="APPLE | A fruit that can be red or green.&#10;HOUSE | A place where people live.&#10;WATER | You drink this every day."></textarea><small>Uma por linha: palavra em inglês | dica em inglês. Cadastre pelo menos 3 palavras.</small></label>
+      <label data-game-panel="grammar" class="teacher-field teacher-game-panel" hidden>Grammar Quiz — exatamente 5 frases<textarea name="gameGrammar" rows="6" placeholder="She ___ a student.&#10;They ___ happy.&#10;I ___ from Brazil.&#10;He ___ to school every day.&#10;We ___ English."></textarea><small>Digite uma frase por linha e use "_" no local em que o aluno deverá completar. A IA avaliará a resposta e explicará a regra.</small></label>
+      <div data-game-panel="listening" class="teacher-field teacher-game-panel" hidden><strong>Listening — grave uma frase em inglês</strong><div class="teacher-audio-recorder"><button type="button" class="teacher-button" data-action="record-audio">● Gravar frase</button><button type="button" class="teacher-button secondary" data-action="stop-audio" disabled>Parar gravação</button></div><small>Fale a frase em inglês com clareza. O áudio será apresentado ao aluno com controles para ouvir novamente e diminuir a velocidade.</small><span id="current-listening-name" class="teacher-muted"></span><audio id="listening-preview" controls hidden></audio></div>
+      <label data-game-panel="crossword" class="teacher-field teacher-game-panel" hidden>Palavras cruzadas — de 3 a 20 palavras<textarea name="gameCrossword" rows="6" placeholder="APPLE - HOUSE - WATER - SCHOOL"></textarea><small>Digite somente as palavras em inglês, separadas por hífen (-). A IA criará as dicas e o jogo automaticamente.</small></label>
       </div></div><div class="teacher-save-bottom"><button class="teacher-button teacher-game-save-button" type="submit"><span aria-hidden="true">✓</span> Salvar</button></div></form></article>` : '<p class="teacher-empty">Cadastre uma lição na aba Lições para começar a preparar os jogos.</p>'}`;
     }
     if (tab === 'reports') {
@@ -362,14 +364,53 @@
       if (!form) return;
       const games = result.games || {};
       form.elements.gameTranslate.value = (games.translate || []).map((item) => item.prompt + ' | ' + item.answer).join('\n');
-      form.elements.gameCreateSentence.value = (games.create_sentence || []).map((item) => item.prompt + ' | ' + item.answer).join('\n');
+      form.elements.gameCreateSentence.value = (games.create_sentence || []).map((item) => (item.words || []).join(' - ')).join('\n');
       form.elements.gameUnscramble.value = (games.unscramble || []).map((item) => item.sentence).join('\n');
-      form.elements.gameGrammar.value = (games.grammar_quiz || []).map((item) => item.prompt + ' | ' + (item.choices || []).join('; ') + ' | ' + item.answer + ' | ' + (item.explanation || '')).join('\n');
-      form.elements.gameCrossword.value = (games.crossword?.entries || []).map((item) => item.word + ' | ' + item.clue).join('\n');
+      form.elements.gameGrammar.value = (games.grammar_quiz || []).map((item) => item.prompt).join('\n');
+      form.elements.gameCrossword.value = (games.crossword?.entries || []).map((item) => item.word).join(' - ');
       currentListeningAudio = games.listening?.data ? games.listening : null;
       const name = $('#current-listening-name', portal);
       if (name) name.textContent = currentListeningAudio ? 'Áudio salvo: ' + currentListeningAudio.name : 'Nenhum áudio cadastrado.';
     } catch (error) { alert(error.message); }
+  }
+
+
+  async function startListeningRecording() {
+    const recordButton = $('[data-action="record-audio"]', portal);
+    const stopButton = $('[data-action="stop-audio"]', portal);
+    const status = $('#current-listening-name', portal);
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      alert('Seu navegador não permite gravação de áudio. Use uma versão atualizada do Chrome ou Edge.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const preferred = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+      const mimeType = preferred.find((type) => MediaRecorder.isTypeSupported(type));
+      listeningRecorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      const chunks = [];
+      listeningRecorder.ondataavailable = (event) => { if (event.data.size) chunks.push(event.data); };
+      listeningRecorder.onstop = async () => {
+        stream.getTracks().forEach((track) => track.stop());
+        try {
+          const blob = new Blob(chunks, { type: listeningRecorder.mimeType || 'audio/webm' });
+          if (blob.size > 12 * 1024 * 1024) throw new Error('A gravação ultrapassou 12 MB. Grave uma frase mais curta.');
+          currentListeningAudio = { name: 'frase-listening.webm', type: blob.type, data: await readFileData(blob) };
+          const preview = $('#listening-preview', portal);
+          if (preview) { preview.src = URL.createObjectURL(blob); preview.hidden = false; }
+          if (status) status.textContent = 'Gravação pronta: ' + Math.ceil(blob.size / 1024) + ' KB. Salve a atividade para disponibilizar aos alunos.';
+        } catch (error) { alert(error.message); }
+        recordButton.disabled = false;
+        stopButton.disabled = true;
+        recordButton.textContent = '● Gravar novamente';
+      };
+      listeningRecorder.start();
+      recordButton.disabled = true;
+      stopButton.disabled = false;
+      if (status) status.textContent = 'Gravando... fale a frase em inglês.';
+    } catch (error) {
+      alert('Não foi possível acessar o microfone. Verifique a permissão do navegador.');
+    }
   }
 
   async function saveLessonGames(event) {
@@ -383,24 +424,19 @@
     });
     try {
       const translate = lines('gameTranslate').map((prompt) => ({ prompt, grading: 'ai_translation' }));
-      const createSentence = pairs('gameCreateSentence', 2, 'Create a Sentence').map(([prompt, answer]) => ({ prompt, answer }));
+      const createSentence = lines('gameCreateSentence').map((line) => ({ words: line.split('-').map((word) => word.trim()).filter(Boolean) }));
       const unscramble = lines('gameUnscramble').map((sentence) => ({ sentence }));
-      const grammarQuiz = pairs('gameGrammar', 4, 'Grammar Quiz').map(([prompt, options, answer, explanation]) => ({ prompt, choices: options.split(';').map((v) => v.trim()).filter(Boolean), answer, explanation }));
-      const crosswordEntries = pairs('gameCrossword', 2, 'Palavras cruzadas').map(([word, clue]) => ({ word: word.toUpperCase().replace(/[^A-Z]/g, ''), clue }));
+      const grammarQuiz = lines('gameGrammar').map((prompt) => ({ prompt }));
+      const crosswordWords = String(data.get('gameCrossword') || '').split('-').map((word) => word.trim().toUpperCase().replace(/[^A-Z]/g, '')).filter(Boolean);
       if (translate.length !== 3 || translate.some((item) => !item.prompt)) throw new Error('Translate precisa ter exatamente 3 frases em inglês, uma por linha.');
-      if (createSentence.length !== 3) throw new Error('Create a Sentence precisa ter exatamente 3 atividades.');
+      if (createSentence.length !== 3 || createSentence.some((item) => item.words.length < 2)) throw new Error('Create a Sentence precisa ter exatamente 3 linhas, cada uma com pelo menos duas palavras separadas por hífen.');
       if (unscramble.length !== 3 || unscramble.some((item) => !item.sentence)) throw new Error('Unscramble precisa ter exatamente 3 frases.');
-      if (grammarQuiz.length !== 5 || grammarQuiz.some((q) => q.choices.length !== 4 || !q.choices.includes(q.answer))) throw new Error('Grammar Quiz precisa ter 5 perguntas, 4 alternativas e a resposta correta.');
-      if (crosswordEntries.length < 3 || crosswordEntries.some((item) => item.word.length < 2 || item.word.length > 15)) throw new Error('Palavras cruzadas precisa ter ao menos 3 palavras de 2 a 15 letras e suas dicas.');
-      const audioFile = form.elements.gameListeningAudio.files[0];
+      if (grammarQuiz.length !== 5 || grammarQuiz.some((item) => !item.prompt.includes('_'))) throw new Error('Grammar Quiz precisa ter exatamente 5 frases, cada uma com "_" no espaço que o aluno completará.');
+      if (crosswordWords.length < 3 || crosswordWords.length > 20 || crosswordWords.some((word) => word.length < 2 || word.length > 15)) throw new Error('Palavras cruzadas precisa ter de 3 a 20 palavras, com 2 a 15 letras cada.');
       let listening = currentListeningAudio;
-      if (audioFile) {
-        if (!audioFile.type.startsWith('audio/') || audioFile.size > 12 * 1024 * 1024) throw new Error('Envie um áudio válido de até 12 MB.');
-        listening = { name: audioFile.name, type: audioFile.type, data: await readFileData(audioFile) };
-      }
-      if (!listening?.data) throw new Error('Envie o áudio da atividade Listening.');
+      if (!listening?.data) throw new Error('Grave a frase da atividade Listening antes de salvar.');
       if (!selectedGamesLesson) throw new Error('Selecione uma lição.');
-      const games = { translate, create_sentence: createSentence, unscramble, match_words: { disabled: true }, grammar_quiz: grammarQuiz, listening, crossword: { entries: crosswordEntries } };
+      const games = { translate, create_sentence: createSentence, unscramble, match_words: { disabled: true }, grammar_quiz: grammarQuiz, listening, crossword: { entries: crosswordWords.map((word) => ({ word })) } };
       await schoolApi('/api/lesson-library/' + encodeURIComponent(selectedGamesLesson) + '/games', { method: 'PUT', body: { games } });
       await refresh();
       alert('Jogos salvos na biblioteca desta lição. A liberação para os alunos é feita separadamente na aba Alunos.');
