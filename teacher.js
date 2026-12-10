@@ -242,7 +242,7 @@
     const files = [...form.elements.pdfFiles.files];
     if (!files.length) return alert('Selecione pelo menos um PDF.');
     if (files.length > 30) return alert('É possível cadastrar no máximo 30 lições por envio.');
-    if (files.reduce((sum, file) => sum + file.size, 0) > 45 * 1024 * 1024) return alert('O tamanho total dos PDFs deste envio deve ser de até 45 MB.');
+    if (files.reduce((sum, file) => sum + file.size, 0) > 38 * 1024 * 1024) return alert('O tamanho total dos PDFs deste envio deve ser de até 38 MB.');
     const entries = [];
     try {
       for (let index = 0; index < files.length; index++) {
