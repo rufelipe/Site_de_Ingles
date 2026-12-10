@@ -662,9 +662,9 @@ class AppHandler(BaseHTTPRequestHandler):
                             "SELECT id,name,mime_type AS type,size FROM lesson_library_attachments WHERE library_lesson_id=%s ORDER BY created_at",
                             (row["id"],)
                         ).fetchall()]
-                        item["games"] = {game["game_type"]: json.loads(game["payload"]) for game in db.execute(
-                            "SELECT game_type,payload FROM lesson_library_games WHERE library_lesson_id=%s", (row["id"],)
-                        ).fetchall()}
+                        item["gameTypes"] = [game["game_type"] for game in db.execute(
+                            "SELECT game_type FROM lesson_library_games WHERE library_lesson_id=%s", (row["id"],)
+                        ).fetchall()]
                         result.append(item)
                     return self.send_json(200, {"lessons": result})
                 data = self.json_body()
