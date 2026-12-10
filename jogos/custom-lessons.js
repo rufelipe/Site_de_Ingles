@@ -35,7 +35,7 @@
     if (answers) answers.textContent = Number(stats.correct_answers)||0;
   };
   function buildCrossword(entries) {
-    const size = 21, grid = Array.from({length:size},()=>Array(size).fill(''));
+    const size = 45, grid = Array.from({length:size},()=>Array(size).fill(''));
     const placed = [];
     const wordOf = entry => String(entry.word||'').toUpperCase().replace(/[^A-Z]/g,'');
     const fits = (word,row,col,dir) => {
