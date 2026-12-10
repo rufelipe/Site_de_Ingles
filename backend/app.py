@@ -1085,7 +1085,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 correct = grade["correct"]
                 db.execute("INSERT INTO lesson_game_progress(id,user_id,lesson_id,game_type,item_index,answer,correct,score) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)",
                     (uuid.uuid4().hex, user["id"], lesson_id, game_type, item_index, answer, int(correct), score))
-                skill = "listening" if game_type == "listening" else ("grammar" if game_type in ("unscramble", "grammar_quiz") else "writing")
+                skill = "listening" if game_type == "listening" else ("vocabulary" if game_type == "crossword" else ("grammar" if game_type in ("unscramble", "grammar_quiz") else "writing"))
                 db.execute("INSERT INTO progress(id,user_id,lesson_id,event,value) VALUES(%s,%s,%s,%s,%s)",
                     (uuid.uuid4().hex, user["id"], lesson_id, skill, score))
                 xp_earned = int(round(score / 10))
