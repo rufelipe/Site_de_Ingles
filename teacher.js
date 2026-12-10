@@ -6,7 +6,8 @@
   let users = [];
   let lessons = [];
   let libraryLessons = [];
-  let currentListeningAudio = null;\n  let listeningRecorder = null;
+  let currentListeningAudio = null;
+  let listeningRecorder = null;
   let lessonHistory = [];
   let feedback = [];
   let tab = 'overview';
