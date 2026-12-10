@@ -218,20 +218,94 @@
     } catch (error) { alert(error.message); }
   }
 
+  function readFileData(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(',')[1] || '');
+      reader.onerror = () => reject(new Error('Não foi possível ler o arquivo ' + file.name));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function renderPdfLessonFields(event) {
+    const files = [...(event?.target?.files || [])];
+    const root = $('#lesson-pdf-rows', portal);
+    if (!root) return;
+    root.innerHTML = files.map((file, index) => `<div class="teacher-pdf-row" data-pdf-row="${index}"><strong>${esc(file.name)}</strong><label class="teacher-field">Número da lição<input type="number" name="lessonNumber_${index}" min="1" max="999" required></label><label class="teacher-field">Nome da lição<input type="text" name="lessonTitle_${index}" maxlength="160" required placeholder="Ex.: Verbo To Be"></label></div>`).join('');
+  }
+
+  async function saveLibraryLessons(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const files = [...form.elements.pdfFiles.files];
+    if (!files.length) return alert('Selecione pelo menos um PDF.');
+    if (files.length > 30) return alert('É possível cadastrar no máximo 30 lições por envio.');
+    const entries = [];
+    try {
+      for (let index = 0; index < files.length; index++) {
+        const file = files[index];
+        const number = Number(form.elements['lessonNumber_' + index]?.value);
+        const title = String(form.elements['lessonTitle_' + index]?.value || '').trim();
+        if (!file.name.toLowerCase().endsWith('.pdf') || file.type && file.type !== 'application/pdf') throw new Error('Envie somente arquivos PDF.');
+        if (!number || number < 1 || number > 999 || !title) throw new Error('Informe o número e o nome de cada lição.');
+        if (file.size > 18 * 1024 * 1024) throw new Error(file.name + ' ultrapassa o limite de 18 MB.');
+        entries.push({ lessonNumber: number, title, pdf: { name: file.name, type: file.type || 'application/pdf', data: await readFileData(file) } });
+      }
+      const duplicates = [];
+      entries.forEach((entry, index) => {
+        if (entries.some((other, otherIndex) => otherIndex !== index && other.lessonNumber === entry.lessonNumber)) duplicates.push('Número repetido: ' + entry.lessonNumber);
+        if (entries.some((other, otherIndex) => otherIndex !== index && other.title.toLocaleLowerCase('pt-BR') === entry.title.toLocaleLowerCase('pt-BR'))) duplicates.push('Nome repetido: ' + entry.title);
+        if (libraryLessons.some((old) => Number(old.lesson_number) === entry.lessonNumber)) duplicates.push('O número ' + entry.lessonNumber + ' já existe na biblioteca.');
+        if (libraryLessons.some((old) => String(old.title).toLocaleLowerCase('pt-BR') === entry.title.toLocaleLowerCase('pt-BR'))) duplicates.push('O nome "' + entry.title + '" já existe na biblioteca.');
+      });
+      if (duplicates.length && !confirm('Atenção: foram encontrados números ou nomes repetidos.\n\n' + [...new Set(duplicates)].join('\n') + '\n\nDeseja salvar mesmo assim?')) return;
+      await schoolApi('/api/lesson-library', { method: 'POST', body: { lessons: entries } });
+      form.reset();
+      $('#lesson-pdf-rows', portal).innerHTML = '';
+      await refresh();
+      alert(entries.length + ' lição(ões) adicionada(s) à biblioteca.');
+    } catch (error) { alert(error.message); }
+  }
+
+  async function deleteLibraryLesson(id, title) {
+    if (!confirm('Excluir "' + title + '" da biblioteca? Lições já atribuídas não poderão ser excluídas para preservar o histórico.')) return;
+    try { await schoolApi('/api/lesson-library/' + encodeURIComponent(id), { method: 'DELETE' }); await refresh(); }
+    catch (error) { alert(error.message); }
+  }
+
+  async function assignLibraryLesson(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const studentIds = [...form.elements.studentIds.selectedOptions].map((option) => option.value);
+    try {
+      if (!studentIds.length) throw new Error('Selecione pelo menos um aluno.');
+      await schoolApi('/api/lesson-assignments', { method: 'POST', body: { libraryLessonId: form.elements.libraryLessonId.value, studentIds } });
+      form.reset();
+      await refresh();
+      alert('Atribuição concluída. Agora libere a lição e os jogos individualmente para cada aluno.');
+    } catch (error) { alert(error.message); }
+  }
+
+  async function toggleLessonRelease(id, lessonReleased) {
+    try { await schoolApi('/api/lessons/' + encodeURIComponent(id), { method: 'PATCH', body: { lessonReleased } }); await refresh(); }
+    catch (error) { alert(error.message); }
+  }
+
   async function loadGamesEditor(id) {
     if (!id) return;
     try {
-      const result = await schoolApi(`/api/lessons/${encodeURIComponent(id)}/games`);
+      const result = await schoolApi('/api/lesson-library/' + encodeURIComponent(id) + '/games');
       const form = $('[data-action="save-games"]', portal);
       if (!form) return;
       const games = result.games || {};
       form.elements.gameTranslate.value = (games.translate || []).map((item) => item.prompt + ' | ' + item.answer).join('\n');
       form.elements.gameCreateSentence.value = (games.create_sentence || []).map((item) => item.prompt + ' | ' + item.answer).join('\n');
       form.elements.gameUnscramble.value = (games.unscramble || []).map((item) => item.sentence).join('\n');
-      form.elements.gameMatch.value = (games.match_words || []).map((item) => item.word + ' | ' + item.meaning).join('\n');
       form.elements.gameGrammar.value = (games.grammar_quiz || []).map((item) => item.prompt + ' | ' + (item.choices || []).join('; ') + ' | ' + item.answer + ' | ' + (item.explanation || '')).join('\n');
-      form.elements.gameListening.value = games.listening?.text || '';
-      form.elements.gameWordSearch.value = (games.word_search?.words || []).join(', ');
+      form.elements.gameCrossword.value = (games.crossword?.entries || []).map((item) => item.word + ' | ' + item.clue).join('\n');
+      currentListeningAudio = games.listening?.data ? games.listening : null;
+      const name = $('#current-listening-name', portal);
+      if (name) name.textContent = currentListeningAudio ? 'Áudio salvo: ' + currentListeningAudio.name : 'Nenhum áudio cadastrado.';
     } catch (error) { alert(error.message); }
   }
 
@@ -245,25 +319,28 @@
       return parts;
     });
     try {
-      const translate = pairs('gameTranslate', 2, 'Tradução').map(([prompt, answer]) => ({ prompt, answer }));
-      const createSentence = pairs('gameCreateSentence', 2, 'Crie uma frase').map(([prompt, answer]) => ({ prompt, answer }));
+      const translate = pairs('gameTranslate', 2, 'Translate').map(([prompt, answer]) => ({ prompt, answer }));
+      const createSentence = pairs('gameCreateSentence', 2, 'Create a Sentence').map(([prompt, answer]) => ({ prompt, answer }));
       const unscramble = lines('gameUnscramble').map((sentence) => ({ sentence }));
-      const matchWords = [];
-      const grammarQuiz = pairs('gameGrammar', 4, 'Questionário de gramática').map(([prompt, options, answer, explanation]) => ({ prompt, choices: options.split(';').map((v) => v.trim()).filter(Boolean), answer, explanation }));
-      if (translate.length !== 3) throw new Error('Tradução precisa ter exatamente 3 frases.');
-      if (createSentence.length !== 3) throw new Error('Crie uma frase precisa ter exatamente 3 desafios.');
-      if (unscramble.length !== 3) throw new Error('Organize a frase precisa ter exatamente 3 frases.');
-      if (grammarQuiz.length !== 5 || grammarQuiz.some((q) => q.choices.length !== 4 || !q.choices.includes(q.answer))) throw new Error('O questionário precisa ter 5 perguntas, 4 opções e uma resposta correta.');
-      const wordList = String(data.get('gameWordSearch') || '').split(',').map((v) => v.trim().toUpperCase()).filter(Boolean);
-      if (!wordList.length || wordList.length > 12 || wordList.some((word) => !/^[A-Z]{2,12}$/.test(word))) throw new Error('Informe de 1 a 12 palavras de 2 a 12 letras no caça-palavras.');
-      const listeningText = String(data.get('gameListening') || '').trim();
-      if (!listeningText) throw new Error('Preencha o texto da compreensão auditiva.');
-      const games = { translate, create_sentence: createSentence, unscramble, match_words: matchWords, grammar_quiz: grammarQuiz, listening: { text: listeningText }, word_search: { words: wordList } };
-      if (!selectedGamesLesson) throw new Error('Selecione uma aula.');
-      await schoolApi(`/api/lessons/${encodeURIComponent(selectedGamesLesson)}/games`, { method: 'PUT', body: { games } });
-      await schoolApi(`/api/lessons/${encodeURIComponent(selectedGamesLesson)}`, { method: 'PATCH', body: { gamesReleased: true } });
+      const grammarQuiz = pairs('gameGrammar', 4, 'Grammar Quiz').map(([prompt, options, answer, explanation]) => ({ prompt, choices: options.split(';').map((v) => v.trim()).filter(Boolean), answer, explanation }));
+      const crosswordEntries = pairs('gameCrossword', 2, 'Palavras cruzadas').map(([word, clue]) => ({ word: word.toUpperCase().replace(/[^A-Z]/g, ''), clue }));
+      if (translate.length !== 3) throw new Error('Translate precisa ter exatamente 3 atividades.');
+      if (createSentence.length !== 3) throw new Error('Create a Sentence precisa ter exatamente 3 atividades.');
+      if (unscramble.length !== 3 || unscramble.some((item) => !item.sentence)) throw new Error('Unscramble precisa ter exatamente 3 frases.');
+      if (grammarQuiz.length !== 5 || grammarQuiz.some((q) => q.choices.length !== 4 || !q.choices.includes(q.answer))) throw new Error('Grammar Quiz precisa ter 5 perguntas, 4 alternativas e a resposta correta.');
+      if (crosswordEntries.length < 3 || crosswordEntries.some((item) => item.word.length < 2 || item.word.length > 15)) throw new Error('Palavras cruzadas precisa ter ao menos 3 palavras de 2 a 15 letras e suas dicas.');
+      const audioFile = form.elements.gameListeningAudio.files[0];
+      let listening = currentListeningAudio;
+      if (audioFile) {
+        if (!audioFile.type.startsWith('audio/') || audioFile.size > 12 * 1024 * 1024) throw new Error('Envie um áudio válido de até 12 MB.');
+        listening = { name: audioFile.name, type: audioFile.type, data: await readFileData(audioFile) };
+      }
+      if (!listening?.data) throw new Error('Envie o áudio da atividade Listening.');
+      if (!selectedGamesLesson) throw new Error('Selecione uma lição.');
+      const games = { translate, create_sentence: createSentence, unscramble, match_words: { disabled: true }, grammar_quiz: grammarQuiz, listening, crossword: { entries: crosswordEntries } };
+      await schoolApi('/api/lesson-library/' + encodeURIComponent(selectedGamesLesson) + '/games', { method: 'PUT', body: { games } });
       await refresh();
-      alert('Lição salva e enviada com sucesso! Os jogos foram liberados para o aluno selecionado.');
+      alert('Jogos salvos na biblioteca desta lição. A liberação para os alunos é feita separadamente na aba Alunos.');
     } catch (error) { alert(error.message); }
   }
 
