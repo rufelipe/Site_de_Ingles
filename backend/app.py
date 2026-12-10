@@ -1040,7 +1040,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 answer = str(data.get("answer", "")).strip()[:2000]
                 if not answer:
                     return self.send_json(400, {"error": "Escreva sua resposta antes de enviar."})
-                if game_type not in ("create_sentence", "unscramble", "grammar_quiz", "listening"):
+                if game_type not in ("create_sentence", "unscramble", "grammar_quiz", "listening", "crossword"):
                     return self.send_json(400, {"error": "Tipo de atividade inválido."})
                 lesson = db.execute("SELECT id,games_released,library_lesson_id FROM lessons WHERE id=%s AND student_id=%s", (lesson_id, user["id"])).fetchone()
                 if not lesson:
@@ -1060,6 +1060,11 @@ class AppHandler(BaseHTTPRequestHandler):
                     if not payload.get("data"):
                         return self.send_json(404, {"error": "Áudio da atividade não encontrado."})
                     audio = {"type": payload.get("type", "audio/webm"), "data": payload["data"]}
+                elif game_type == "crossword":
+                    entries = payload.get("entries", []) if isinstance(payload, dict) else []
+                    if item_index >= len(entries):
+                        return self.send_json(404, {"error": "Palavra cruzada não encontrada."})
+                    source = {"word": entries[item_index].get("word", ""), "clue": entries[item_index].get("clue", "")}
                 else:
                     if not isinstance(payload, list) or item_index >= len(payload):
                         return self.send_json(404, {"error": "Questão não encontrada."})
