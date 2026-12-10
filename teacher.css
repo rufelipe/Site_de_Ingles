@@ -202,3 +202,15 @@ body[data-view="teacher"] { color-scheme:dark; background:#08070b; }
 .teacher-game-fields{min-width:0;padding:16px;border:1px solid var(--teacher-border,#e5e7ef);border-radius:12px;background:#fff}
 .teacher-game-panel[hidden]{display:none!important}
 @media(max-width:760px){.teacher-game-editor{grid-template-columns:1fr}.teacher-game-nav{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.teacher-game-nav button{font-size:12px;padding:10px}.teacher-game-fields{padding:12px}}
+
+
+/* Biblioteca de lições e formulários em lote */
+.teacher-pdf-rows{display:grid;gap:12px;width:100%}
+.teacher-pdf-row{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(130px,.6fr) minmax(180px,1fr);gap:12px;align-items:end;padding:14px;border:1px solid var(--teacher-border,#e5e7ef);border-radius:12px;background:rgba(120,90,190,.045)}
+.teacher-pdf-row>strong{align-self:center;overflow-wrap:anywhere;font-size:13px}
+.teacher-save-bottom{display:flex;justify-content:flex-end;width:100%;margin-top:8px}
+.teacher-save-bottom .teacher-button{background:#7652c8;color:#fff;border-color:#7652c8}
+.teacher-save-bottom .teacher-button:hover{background:#6240ad}
+.teacher-game-nav button:disabled{opacity:.48;cursor:not-allowed;background:#f2f2f5;color:#777;border-style:dashed}
+.teacher-game-nav button:disabled:hover{border-color:var(--teacher-border,#e5e7ef);background:#f2f2f5}
+@media(max-width:700px){.teacher-pdf-row{grid-template-columns:1fr}.teacher-save-bottom{justify-content:stretch}.teacher-save-bottom .teacher-button{width:100%}}
