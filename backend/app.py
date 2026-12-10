@@ -671,7 +671,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 entries = data.get("lessons", [])
                 if not isinstance(entries, list) or not entries or len(entries) > 30:
                     return self.send_json(400, {"error": "Envie de 1 a 30 lições por vez."})
-                created = []
+                prepared = []
+                total_bytes = 0
                 for entry in entries:
                     number = int(entry.get("lessonNumber", 0))
                     title = str(entry.get("title", "")).strip()[:160]
@@ -687,6 +688,12 @@ class AppHandler(BaseHTTPRequestHandler):
                         return self.send_json(400, {"error": "Um dos arquivos PDF está inválido."})
                     if len(binary) > 18 * 1024 * 1024 or not binary.startswith(b"%PDF-"):
                         return self.send_json(400, {"error": "Cada PDF deve ser válido e ter no máximo 18 MB."})
+                    total_bytes += len(binary)
+                    if total_bytes > 45 * 1024 * 1024:
+                        return self.send_json(400, {"error": "O tamanho total dos PDFs deve ser de até 45 MB."})
+                    prepared.append((number, title, filename, mime, binary))
+                created = []
+                for number, title, filename, mime, binary in prepared:
                     lesson_id = uuid.uuid4().hex
                     db.execute("""INSERT INTO lesson_library(id,lesson_number,title,created_by)
                         VALUES(%s,%s,%s,%s)""", (lesson_id, number, title, staff["id"]))
