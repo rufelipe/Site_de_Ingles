@@ -150,3 +150,8 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
 .custom-crossword-clue button{padding:10px 14px;border:0;border-radius:8px;background:#7652c8;color:#fff;font-weight:700;cursor:pointer}
 .custom-crossword-clue .custom-feedback{grid-column:1/-1}
 @media(max-width:600px){.custom-crossword-clue{grid-template-columns:1fr}.custom-crossword-clue button{width:100%}}
+
+.custom-crossword-board{display:grid;grid-template-columns:repeat(var(--crossword-columns),24px);gap:2px;width:max-content;max-width:100%;overflow:auto;margin:16px 0;padding:10px;border-radius:10px;background:rgba(100,80,150,.08)}
+.custom-crossword-cell{display:grid;place-items:center;width:24px;height:24px;border:1px solid rgba(100,80,150,.35);background:#fff;color:#35284a;font-size:13px;font-weight:800}
+.custom-crossword-empty{width:24px;height:24px}
+.custom-crossword-clue button:disabled{opacity:.55;cursor:default}
