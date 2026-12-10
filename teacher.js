@@ -84,7 +84,7 @@
     portal.querySelectorAll('[data-action="toggle-lesson"]').forEach((input) => input.addEventListener('change', () => toggleLesson(input.dataset.id, input.checked)));
     portal.querySelectorAll('[data-action="toggle-lesson-release"]').forEach((input) => input.addEventListener('change', () => toggleLessonRelease(input.dataset.id, input.checked)));
     portal.querySelectorAll('[data-action="delete-lesson"]').forEach((button) => button.addEventListener('click', () => deleteLesson(button.dataset.id, button.dataset.title)));
-    $('[data-action="games-lesson"]', portal)?.addEventListener('change', (event) => { selectedGamesLesson = event.target.value; activeGameSection = 'translate'; render(); loadGamesEditor(selectedGamesLesson); });
+    $('[data-action="games-lesson"]', portal)?.addEventListener('change', (event) => { selectedGamesLesson = event.target.value; activeGameSection = 'translate'; render(); });
     portal.querySelectorAll('[data-game-section]').forEach((button) => button.addEventListener('click', () => {
       activeGameSection = button.dataset.gameSection;
       portal.querySelectorAll('[data-game-section]').forEach((item) => {
@@ -104,6 +104,7 @@
     $('[data-action="open-student"]', portal)?.addEventListener('change', async (event) => { selectedStudent = event.target.value; selectedProgress = selectedStudent ? ((await schoolApi(`/api/progress?userId=${encodeURIComponent(selectedStudent)}`)).progress || []) : []; render(); });
     portal.querySelectorAll('[data-action="permissions"]').forEach((form) => form.addEventListener('submit', savePermissions));
     $('[data-action="save-profile"]', portal)?.addEventListener('submit', saveProfile);
+    if (tab === 'games' && selectedGamesLesson) loadGamesEditor(selectedGamesLesson);
 
   }
 
