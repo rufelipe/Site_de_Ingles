@@ -82,6 +82,7 @@
       button.setAttribute('aria-pressed', String(visible));
     }));
     portal.querySelectorAll('[data-action="toggle-lesson"]').forEach((input) => input.addEventListener('change', () => toggleLesson(input.dataset.id, input.checked)));
+    portal.querySelectorAll('[data-action="toggle-lesson-release"]').forEach((input) => input.addEventListener('change', () => toggleLessonRelease(input.dataset.id, input.checked)));
     portal.querySelectorAll('[data-action="delete-lesson"]').forEach((button) => button.addEventListener('click', () => deleteLesson(button.dataset.id, button.dataset.title)));
     $('[data-action="games-lesson"]', portal)?.addEventListener('change', (event) => { selectedGamesLesson = event.target.value; activeGameSection = 'translate'; render(); loadGamesEditor(selectedGamesLesson); });
     portal.querySelectorAll('[data-game-section]').forEach((button) => button.addEventListener('click', () => {
