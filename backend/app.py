@@ -1060,7 +1060,7 @@ class AppHandler(BaseHTTPRequestHandler):
                     source = {"instruction": "Transcreva o áudio em inglês."}
                     if not payload.get("data"):
                         return self.send_json(404, {"error": "Áudio da atividade não encontrado."})
-                    audio = {"type": payload.get("type", "audio/webm"), "data": payload["data"]}
+                    audio = {"type": str(payload.get("type", "audio/webm")).split(";")[0], "data": payload["data"]}
                 elif game_type == "crossword":
                     entries = payload.get("entries", []) if isinstance(payload, dict) else []
                     if item_index >= len(entries):
