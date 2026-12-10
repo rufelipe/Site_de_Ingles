@@ -256,3 +256,9 @@ body[data-view="teacher"] { color-scheme:dark; background:#08070b; }
 .teacher-save-bottom .teacher-game-save-button{width:auto;min-width:0;padding:7px 13px;font-size:12px;line-height:1.2;border-radius:8px;gap:6px;box-shadow:none}
 .teacher-save-bottom .teacher-game-save-button:hover{transform:translateY(-1px)}
 @media(max-width:700px){.teacher-save-bottom .teacher-game-save-button{width:auto;justify-self:end}}
+
+
+.teacher-audio-recorder{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.teacher-audio-recorder button{width:auto}
+.teacher-audio-recorder button:disabled{opacity:.5;cursor:not-allowed}
+#listening-preview{display:block;width:min(100%,520px);margin-top:12px}
