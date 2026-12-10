@@ -1026,7 +1026,7 @@ class AppHandler(BaseHTTPRequestHandler):
             if path == "/api/games/content" and method == "GET":
                 if user["role"] != "student":
                     return self.send_json(403, {"error": "Área exclusiva do aluno."})
-                lesson_rows = db.execute("SELECT id,title,description,level,lesson_number,completed,games_released,created_at FROM lessons WHERE student_id=%s ORDER BY created_at ASC", (user["id"],)).fetchall()
+                lesson_rows = db.execute("SELECT id,title,description,level,lesson_number,completed,games_released,lesson_released,library_lesson_id,created_at FROM lessons WHERE student_id=%s AND lesson_released=1 ORDER BY created_at ASC", (user["id"],)).fetchall()
                 lessons_payload = []
                 for lesson_row in lesson_rows:
                     lesson_item = dict(lesson_row)
@@ -1034,14 +1034,18 @@ class AppHandler(BaseHTTPRequestHandler):
                     lesson_item["games_released"] = bool(lesson_item["games_released"])
 
                     if lesson_item["games_released"]:
-                        game_rows = db.execute("SELECT game_type,payload FROM lesson_game_content WHERE lesson_id=%s", (lesson_item["id"],)).fetchall()
-                        lesson_item["games"] = {row["game_type"]: json.loads(row["payload"]) for row in game_rows}
+                        game_rows = db.execute("SELECT game_type,payload FROM lesson_library_games WHERE library_lesson_id=%s", (lesson_item["library_lesson_id"],)).fetchall() if lesson_item.get("library_lesson_id") else db.execute("SELECT game_type,payload FROM lesson_game_content WHERE lesson_id=%s", (lesson_item["id"],)).fetchall()
+                        lesson_item["games"] = {row["game_type"]: json.loads(row["payload"]) for row in game_rows if row["game_type"] != "match_words"}
                     else:
                         lesson_item["games"] = {}
                     lesson_item["gameProgress"] = [dict(row) for row in db.execute("SELECT game_type,item_index,correct FROM lesson_game_progress WHERE lesson_id=%s AND user_id=%s", (lesson_item["id"], user["id"])).fetchall()]
 
                     lesson_item["notes"] = [dict(note) for note in db.execute("SELECT content FROM notes WHERE user_id=%s AND lesson_id=%s AND content<>'' ORDER BY updated_at", (user["id"], lesson_item["id"])).fetchall()]
-                    lesson_item["attachments"] = [{"id": file_row["id"], "name": file_row["name"], "type": file_row["type"], "text": extract_attachment_text(file_row["name"], file_row["type"], file_row["content"])} for file_row in db.execute("SELECT id,name,mime_type AS type,content FROM attachments WHERE lesson_id=%s ORDER BY created_at", (lesson_item["id"],)).fetchall()]
+                    if lesson_item.get("library_lesson_id"):
+                        lesson_files = db.execute("SELECT id,name,mime_type AS type,content FROM lesson_library_attachments WHERE library_lesson_id=%s ORDER BY created_at", (lesson_item["library_lesson_id"],)).fetchall()
+                    else:
+                        lesson_files = db.execute("SELECT id,name,mime_type AS type,content FROM attachments WHERE lesson_id=%s ORDER BY created_at", (lesson_item["id"],)).fetchall()
+                    lesson_item["attachments"] = [{"id": file_row["id"], "name": file_row["name"], "type": file_row["type"], "text": extract_attachment_text(file_row["name"], file_row["type"], file_row["content"])} for file_row in lesson_files]
                     lessons_payload.append(lesson_item)
                 stats = db.execute("SELECT xp,correct_answers,streak,last_active FROM game_stats WHERE user_id=%s", (user["id"],)).fetchone()
                 return self.send_json(200, {"lessons": lessons_payload, "stats": dict(stats) if stats else {"xp": 0, "correct_answers": 0, "streak": 0, "last_active": ""}})
@@ -1083,14 +1087,19 @@ class AppHandler(BaseHTTPRequestHandler):
 
             if path == "/api/lessons" and method == "GET":
                 if user["role"] == "student":
-                    lessons = db.execute("SELECT * FROM lessons WHERE student_id=%s ORDER BY created_at DESC", (user["id"],)).fetchall()
+                    lessons = db.execute("SELECT * FROM lessons WHERE student_id=%s AND lesson_released=1 ORDER BY created_at DESC", (user["id"],)).fetchall()
                 else:
                     lessons = db.execute("SELECT l.*,u.name AS student_name,u.username,creator.name AS created_by_name FROM lessons l JOIN users u ON u.id=l.student_id LEFT JOIN users creator ON creator.id=l.created_by ORDER BY l.created_at DESC").fetchall()
                 result = []
                 for lesson in lessons:
                     item = dict(lesson)
                     item["completed"] = bool(item["completed"])
-                    item["attachments"] = [dict(row) for row in db.execute("SELECT id,name,mime_type AS type,size FROM attachments WHERE lesson_id=%s ORDER BY created_at", (item["id"],))]
+                    if item.get("library_lesson_id"):
+                        item["attachments"] = [dict(row) for row in db.execute("SELECT id,name,mime_type AS type,size FROM lesson_library_attachments WHERE library_lesson_id=%s ORDER BY created_at", (item["library_lesson_id"],))]
+                    else:
+                        item["attachments"] = [dict(row) for row in db.execute("SELECT id,name,mime_type AS type,size FROM attachments WHERE lesson_id=%s ORDER BY created_at", (item["id"],))]
+                    item["lesson_released"] = bool(item.get("lesson_released", 1))
+                    item["games_released"] = bool(item["games_released"])
                     item["history"] = [dict(row) for row in db.execute("SELECT action,actor_name,created_at FROM lesson_audit WHERE lesson_id=%s ORDER BY created_at DESC", (item["id"],))]
                     result.append(item)
                 audit_rows = []
@@ -1142,6 +1151,8 @@ class AppHandler(BaseHTTPRequestHandler):
                     db.execute("UPDATE lessons SET completed=%s WHERE id=%s", (int(bool(data["completed"])), lesson_id))
                 if "gamesReleased" in data:
                     db.execute("UPDATE lessons SET games_released=%s WHERE id=%s", (int(bool(data["gamesReleased"])), lesson_id))
+                if "lessonReleased" in data:
+                    db.execute("UPDATE lessons SET lesson_released=%s WHERE id=%s", (int(bool(data["lessonReleased"])), lesson_id))
                 editable = ("title", "description", "level", "releaseDay", "lessonNumber")
                 if any(key in data for key in editable):
                     title = str(data.get("title", lesson["title"])).strip()[:120]
@@ -1202,10 +1213,17 @@ class AppHandler(BaseHTTPRequestHandler):
 
             if len(parts) == 4 and parts[1] == "files" and parts[3] == "content" and method == "GET":
                 file_id = parts[2]
-                row = db.execute("SELECT a.*,l.student_id FROM attachments a JOIN lessons l ON l.id=a.lesson_id WHERE a.id=%s", (file_id,)).fetchone()
+                row = db.execute("SELECT a.*,l.student_id,l.lesson_released FROM attachments a JOIN lessons l ON l.id=a.lesson_id WHERE a.id=%s", (file_id,)).fetchone()
+                if not row:
+                    if user["role"] == "student":
+                        row = db.execute("""SELECT a.*,l.student_id,l.lesson_released FROM lesson_library_attachments a
+                            JOIN lessons l ON l.library_lesson_id=a.library_lesson_id WHERE a.id=%s AND l.student_id=%s LIMIT 1""",
+                            (file_id, user["id"])).fetchone()
+                    else:
+                        row = db.execute("SELECT * FROM lesson_library_attachments WHERE id=%s", (file_id,)).fetchone()
                 if not row:
                     return self.send_json(404, {"error": "Arquivo não encontrado."})
-                if user["role"] == "student" and row["student_id"] != user["id"]:
+                if user["role"] == "student" and (row.get("student_id") != user["id"] or not row.get("lesson_released", 0)):
                     return self.send_json(403, {"error": "Acesso negado."})
                 content = row["content"]
                 self.send_response(200)
