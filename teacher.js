@@ -11,7 +11,8 @@
   let feedback = [];
   let tab = 'overview';
   let selectedStudent = '';
-  let selectedGamesStudent = '';\n  let studentSection = 'create';\n  let selectedManagementStudent = '';
+  let selectedGamesStudent = '';
+  let studentSection = 'create';\n  let selectedManagementStudent = '';
   let selectedGamesLesson = '';
   let activeGameSection = 'translate';
   let selectedProgress = [];
