@@ -12,7 +12,8 @@
   let tab = 'overview';
   let selectedStudent = '';
   let selectedGamesStudent = '';
-  let studentSection = 'create';\n  let selectedManagementStudent = '';
+  let studentSection = 'create';
+  let selectedManagementStudent = '';
   let selectedGamesLesson = '';
   let activeGameSection = 'translate';
   let selectedProgress = [];
