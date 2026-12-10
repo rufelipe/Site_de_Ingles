@@ -317,6 +317,22 @@
     catch (error) { alert(error.message); }
   }
 
+  async function assignSingleLesson(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    try {
+      if (!selectedManagementStudent) throw new Error('Selecione um aluno.');
+      if (!form.elements.libraryLessonId.value) throw new Error('Selecione uma lição da biblioteca.');
+      const result = await schoolApi('/api/lesson-assignments', {
+        method: 'POST',
+        body: { libraryLessonId: form.elements.libraryLessonId.value, studentIds: [selectedManagementStudent] }
+      });
+      form.reset();
+      await refresh();
+      alert(result.lessonIds?.length ? 'Lição adicionada ao aluno. Agora você pode liberar a lição e os jogos separadamente.' : 'Esta lição já estava atribuída a este aluno.');
+    } catch (error) { alert(error.message); }
+  }
+
   async function assignLibraryLesson(event) {
     event.preventDefault();
     const form = event.currentTarget;
