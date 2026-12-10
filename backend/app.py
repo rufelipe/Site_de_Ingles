@@ -703,6 +703,31 @@ class AppHandler(BaseHTTPRequestHandler):
                     created.append(lesson_id)
                 return self.send_json(201, {"created": created})
 
+            if len(parts) == 3 and parts[1] == "lesson-library" and method == "PUT":
+                staff = self.require_staff(db, user)
+                if not staff:
+                    return
+                library_id = parts[2]
+                if not db.execute("SELECT id FROM lesson_library WHERE id=%s", (library_id,)).fetchone():
+                    return self.send_json(404, {"error": "Lição não encontrada."})
+                file_data = self.json_body().get("pdf") or {}
+                filename = str(file_data.get("name", "")).strip()[:255]
+                mime = str(file_data.get("type", "application/pdf"))[:120]
+                encoded = str(file_data.get("data", ""))
+                if not filename.lower().endswith(".pdf") or not encoded:
+                    return self.send_json(400, {"error": "Envie um arquivo PDF válido."})
+                try:
+                    binary = base64.b64decode(encoded, validate=True)
+                except Exception:
+                    return self.send_json(400, {"error": "O arquivo PDF está inválido."})
+                if len(binary) > 18 * 1024 * 1024 or not binary.startswith(b"%PDF-"):
+                    return self.send_json(400, {"error": "O PDF deve ser válido e ter no máximo 18 MB."})
+                db.execute("DELETE FROM lesson_library_attachments WHERE library_lesson_id=%s", (library_id,))
+                db.execute("""INSERT INTO lesson_library_attachments(id,library_lesson_id,name,mime_type,size,content)
+                    VALUES(%s,%s,%s,%s,%s,%s)""",
+                    (uuid.uuid4().hex, library_id, filename, mime, len(binary), binary))
+                return self.send_json(200, {"replaced": True})
+
             if len(parts) == 4 and parts[1] == "lesson-library" and parts[3] == "games" and method in ("GET", "PUT"):
                 staff = self.require_staff(db, user) if user["role"] != "student" else None
                 library_id = parts[2]
