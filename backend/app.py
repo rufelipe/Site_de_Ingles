@@ -350,7 +350,7 @@ def grade_custom_activity_with_gemini(game_type, source, student_answer, audio=N
         "create_sentence": "O aluno deve criar uma frase em inglês usando TODAS as palavras obrigatórias fornecidas. Aceite frases naturais gramaticalmente corretas que usem todas as palavras; não exija uma única frase-modelo.",
         "unscramble": "O aluno deve reorganizar as palavras para formar a frase inglesa original. Aceite apenas a mesma estrutura e sentido, tolerando diferenças leves de maiúsculas e pontuação.",
         "grammar_quiz": "O aluno deve completar o espaço em branco da frase inglesa. Avalie se a palavra ou expressão completa corretamente a estrutura gramatical.",
-        "listening": "Transcreva mentalmente o áudio em inglês e compare com o que o aluno escreveu. Avalie palavras ouvidas, sentido e erros pequenos de ortografia/pontuação. Não exija pontuação idêntica."
+        "listening": "Transcreva mentalmente o áudio em inglês e compare com o que o aluno escreveu. Avalie palavras ouvidas, sentido e erros pequenos de ortografia/pontuação. Não exija pontuação idêntica.",\n        "crossword": "O aluno deve descobrir a palavra inglesa com base na dica fornecida. Aceite a palavra correta sem exigir maiúsculas."
     }
     prompt = (
         "Você é um professor de inglês paciente para alunos brasileiros. Corrija a resposta de acordo com a atividade. "
