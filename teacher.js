@@ -372,6 +372,11 @@
       currentListeningAudio = games.listening?.data ? games.listening : null;
       const name = $('#current-listening-name', portal);
       if (name) name.textContent = currentListeningAudio ? 'Áudio salvo: ' + currentListeningAudio.name : 'Nenhum áudio cadastrado.';
+      const preview = $('#listening-preview', portal);
+      if (preview) {
+        if (currentListeningAudio?.data) { preview.src = 'data:' + (currentListeningAudio.type || 'audio/webm') + ';base64,' + currentListeningAudio.data; preview.hidden = false; }
+        else { preview.removeAttribute('src'); preview.hidden = true; }
+      }
     } catch (error) { alert(error.message); }
   }
 
