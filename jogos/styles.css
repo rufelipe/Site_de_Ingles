@@ -160,3 +160,9 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
 .custom-task .custom-feedback p{margin:5px 0;line-height:1.45}
 .custom-task .custom-feedback strong{display:block;margin:7px 0;font-size:.95rem}
 .custom-task [data-check-translation]:disabled{opacity:.7;cursor:wait}
+
+
+.custom-audio-speed{display:flex;align-items:center;gap:10px;margin:10px 0;color:inherit;font-size:.9rem}
+.custom-audio-speed select{padding:7px 10px;border:1px solid rgba(120,90,190,.3);border-radius:8px;background:transparent;color:inherit}
+.custom-game-card [data-ai-check]{margin-top:10px}
+.custom-game-card [data-ai-check]:disabled{opacity:.65;cursor:wait}
