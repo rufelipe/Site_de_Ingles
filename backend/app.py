@@ -88,6 +88,11 @@ def initialize():
         for statement in schema.split(";"):
             if statement.strip():
                 db.execute(statement)
+        db.execute("""CREATE TABLE IF NOT EXISTS loading_animations (
+            id TEXT PRIMARY KEY, name TEXT NOT NULL, mime_type TEXT NOT NULL,
+            content BYTEA NOT NULL, is_active INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_number INTEGER NOT NULL DEFAULT 0")
@@ -804,6 +809,55 @@ class AppHandler(BaseHTTPRequestHandler):
                 return
             parts = [part for part in path.split("/") if part]
 
+
+            if path == "/api/loading-animations" and method == "GET":
+                rows = db.execute("SELECT id,name,mime_type,OCTET_LENGTH(content) AS size,is_active,created_at FROM loading_animations ORDER BY created_at DESC").fetchall()
+                return self.send_json(200, {"animations": [dict(row) for row in rows]})
+
+            if path == "/api/loading-animations" and method == "POST":
+                staff = self.require_staff(db, user)
+                if not staff:
+                    return
+                data = self.json_body()
+                name = str(data.get("name", "Animação")).strip()[:120] or "Animação"
+                mime_type = str(data.get("type", "")).lower().strip()
+                encoded = str(data.get("data", ""))
+                if mime_type != "image/gif" or not encoded:
+                    return self.send_json(400, {"error": "Envie um arquivo GIF válido."})
+                try:
+                    raw = base64.b64decode(encoded.split(",", 1)[-1], validate=True)
+                except Exception:
+                    return self.send_json(400, {"error": "Não foi possível ler o GIF enviado."})
+                if not raw.startswith((b"GIF87a", b"GIF89a")) or len(raw) > 5 * 1024 * 1024:
+                    return self.send_json(400, {"error": "O GIF deve ser válido e ter no máximo 5 MB."})
+                animation_id = uuid.uuid4().hex
+                db.execute("INSERT INTO loading_animations(id,name,mime_type,content,is_active) VALUES(%s,%s,%s,%s,0)", (animation_id, name, mime_type, raw))
+                return self.send_json(201, {"saved": True, "id": animation_id})
+
+            if path == "/api/loading-animations/active" and method == "GET":
+                row = db.execute("SELECT id,name,mime_type,content FROM loading_animations WHERE is_active=1 ORDER BY created_at DESC LIMIT 1").fetchone()
+                if not row:
+                    return self.send_json(200, {"animation": None})
+                data_uri = "data:" + row["mime_type"] + ";base64," + base64.b64encode(bytes(row["content"])).decode("ascii")
+                return self.send_json(200, {"animation": {"id": row["id"], "name": row["name"], "type": row["mime_type"], "data": data_uri}})
+
+            if path.startswith("/api/loading-animations/") and method == "PATCH":
+                staff = self.require_staff(db, user)
+                if not staff:
+                    return
+                animation_id = path.rsplit("/", 1)[-1]
+                if not db.execute("SELECT id FROM loading_animations WHERE id=%s", (animation_id,)).fetchone():
+                    return self.send_json(404, {"error": "Animação não encontrada."})
+                db.execute("UPDATE loading_animations SET is_active=CASE WHEN id=%s THEN 1 ELSE 0 END", (animation_id,))
+                return self.send_json(200, {"saved": True})
+
+            if path.startswith("/api/loading-animations/") and method == "DELETE":
+                staff = self.require_staff(db, user)
+                if not staff:
+                    return
+                animation_id = path.rsplit("/", 1)[-1]
+                db.execute("DELETE FROM loading_animations WHERE id=%s", (animation_id,))
+                return self.send_json(200, {"deleted": True})
 
             if path == "/api/lesson-library" and method in ("GET", "POST"):
                 staff = self.require_staff(db, user)
