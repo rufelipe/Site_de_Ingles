@@ -192,3 +192,22 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
 .custom-play-empty h3{margin:0 0 8px;color:var(--ink)}
 @media(max-width:850px){.custom-lesson-layout{grid-template-columns:1fr 1.4fr;gap:12px}}
 @media(max-width:620px){.custom-lesson-layout{grid-template-columns:1fr}.custom-activity-menu{display:grid;grid-template-columns:1fr}.custom-activity-panel{min-height:335px;padding:17px 16px}}
+
+/* Tela de espera com fundo desfocado e doguinho perseguindo o passarinho. */
+.activity-loading-screen{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:22px;background:rgba(247,248,252,.48);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);opacity:1;visibility:visible;transition:opacity .35s ease,visibility .35s ease}
+.activity-loading-screen.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.activity-loading-card{width:min(440px,100%);padding:30px 28px 24px;border:1px solid #ffffffd9;border-radius:22px;background:rgba(255,255,255,.91);box-shadow:0 22px 70px #25294a20;text-align:center}
+.activity-loading-eyebrow{color:var(--purple);font-size:9px;font-weight:800;letter-spacing:1.5px}
+.activity-loading-card h2{margin:9px 0 7px;font:800 21px 'Manrope',sans-serif;letter-spacing:-.5px}
+.activity-loading-card p{margin:0;color:var(--muted);font-size:12px}
+.chase-scene{position:relative;height:105px;max-width:310px;margin:12px auto 3px;overflow:hidden;border-bottom:2px solid #eeeafc;border-radius:0 0 12px 12px}
+.chase-dog,.chase-bird{position:absolute;bottom:9px;display:block;line-height:1;filter:drop-shadow(0 5px 3px #29294a18)}
+.chase-dog{left:12%;font-size:48px;animation:dog-run 1.35s ease-in-out infinite}
+.chase-bird{left:72%;bottom:51px;font-size:27px;animation:bird-fly 1.35s ease-in-out infinite}
+.chase-dust{position:absolute;color:#b6a7ff;font-weight:800;animation:dust-pop .8s ease-in-out infinite}
+.dust-one{left:9%;bottom:28px}.dust-two{left:20%;bottom:13px;animation-delay:.3s}
+.activity-loading-caption{display:block;margin-top:9px;color:#9295a8;font-size:10px;font-weight:600}
+@keyframes dog-run{0%,100%{transform:translate(0,0) rotate(-5deg)}25%{transform:translate(24px,-8px) rotate(5deg)}50%{transform:translate(48px,0) rotate(-5deg)}75%{transform:translate(24px,-7px) rotate(5deg)}}
+@keyframes bird-fly{0%,100%{transform:translate(0,0) rotate(-8deg)}50%{transform:translate(-27px,-12px) rotate(8deg)}}
+@keyframes dust-pop{0%,100%{opacity:.25;transform:translateY(0) scale(.8)}50%{opacity:1;transform:translateY(-5px) scale(1.15)}}
+@media(prefers-reduced-motion:reduce){.chase-dog,.chase-bird,.chase-dust{animation:none}}
