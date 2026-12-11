@@ -262,3 +262,16 @@ body[data-view="teacher"] { color-scheme:dark; background:#08070b; }
 .teacher-audio-recorder button{width:auto}
 .teacher-audio-recorder button:disabled{opacity:.5;cursor:not-allowed}
 #listening-preview{display:block;width:min(100%,520px);margin-top:12px}
+
+/* Botões compactos no mesmo padrão dos controles de áudio e salvar lições. */
+#teacher-portal .teacher-game-save-button,
+#teacher-portal .teacher-save-bottom .teacher-button {
+  min-height: 30px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 7px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 700;
+}
+#teacher-portal .teacher-game-save-button span { font-size: 11px; }
