@@ -166,3 +166,29 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
 .custom-audio-speed select{padding:7px 10px;border:1px solid rgba(120,90,190,.3);border-radius:8px;background:transparent;color:inherit}
 .custom-game-card [data-ai-check]{margin-top:10px}
 .custom-game-card [data-ai-check]:disabled{opacity:.65;cursor:wait}
+
+/* Painel de atividades personalizadas: uma atividade por vez, no layout de escolha do aluno. */
+.custom-lesson-layout{display:grid;grid-template-columns:minmax(250px,.92fr) minmax(0,1.55fr);gap:18px;align-items:stretch}
+.custom-activity-menu{display:flex;flex-direction:column;gap:10px;min-width:0}
+.custom-menu-lesson{padding:12px;border:1px solid var(--line);border-radius:13px;background:#fff}
+.custom-menu-lesson-heading{display:grid;gap:4px;margin:0 0 9px}
+.custom-menu-lesson-heading span{color:var(--purple);font-size:9px;font-weight:800;letter-spacing:1px}
+.custom-menu-lesson-heading strong{font-size:12px}
+.custom-activity-choice{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);font:700 11px 'DM Sans',sans-serif;text-align:left;cursor:pointer}
+.custom-activity-choice:hover,.custom-activity-choice.active{border-color:#9c88ff;background:#faf9ff}
+.custom-activity-choice.active{box-shadow:0 0 0 2px #7658f511}
+.custom-activity-choice span:last-child{color:#a4a5b4}
+.custom-empty-note{margin:6px 0;color:var(--muted);font-size:11px}
+.custom-activity-panel{min-width:0;min-height:335px;padding:21px 23px 23px;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:0 8px 24px #25294a08}
+.custom-play-top{display:flex;justify-content:space-between;align-items:center;padding-bottom:15px;border-bottom:1px solid #f0f0f5}
+.custom-play-status{display:flex;align-items:center;gap:8px;color:#777b92;font-size:9px;font-weight:800;letter-spacing:1px}
+.custom-play-status i{width:6px;height:6px;border-radius:50%;background:#71ddad}
+.custom-lesson-tag{padding:6px 10px;border-radius:20px;background:#f2efff;color:#7755dd;font-size:10px;font-weight:800}
+.custom-play-content{padding-top:17px}
+.custom-play-eyebrow{color:var(--purple);font-size:9px;font-weight:800;letter-spacing:1px;text-transform:uppercase}
+.custom-play-content>.custom-game-card{border:0;padding:8px 0}
+.custom-play-content>.custom-game-card h3{margin-top:5px}
+.custom-play-empty{min-height:280px;display:grid;align-content:center;justify-items:center;text-align:center;color:var(--muted)}
+.custom-play-empty h3{margin:0 0 8px;color:var(--ink)}
+@media(max-width:850px){.custom-lesson-layout{grid-template-columns:1fr 1.4fr;gap:12px}}
+@media(max-width:620px){.custom-lesson-layout{grid-template-columns:1fr}.custom-activity-menu{display:grid;grid-template-columns:1fr}.custom-activity-panel{min-height:335px;padding:17px 16px}}
