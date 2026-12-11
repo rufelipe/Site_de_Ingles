@@ -164,6 +164,18 @@
     root.querySelectorAll('[data-clear-board]').forEach(btn=>btn.addEventListener('click',()=>{const card=btn.closest('.custom-game-card'),board=wordSearchBoards.get(card.querySelector('[data-check-board]').dataset.lesson);board.selected=[];card.querySelectorAll('.custom-word-cell').forEach(c=>c.classList.remove('selected'));card.querySelector('[data-selection]').textContent='Selection: —';}));
     root.querySelectorAll('[data-check-board]').forEach(btn=>btn.addEventListener('click',async()=>{const card=btn.closest('.custom-game-card'),board=wordSearchBoards.get(btn.dataset.lesson),value=board.selected.map(v=>board.grid[Math.floor(v/15)][v%15]).join(''),reverse=value.split('').reverse().join(''),index=board.words.findIndex((word,i)=>(word===value||word===reverse)&&!board.found.includes(i)),correct=index>=0,feedback=card.querySelector('.custom-feedback');feedback.textContent=correct?'Word found: '+board.words[index]:'That sequence is not a word. Try again.';feedback.className='custom-feedback '+(correct?'is-correct':'is-wrong');if(correct){board.found.push(index);card.querySelector('[data-hint="'+index+'"]').classList.add('found');}try{const saved=await api('../api/games/custom-attempt',{method:'POST',body:JSON.stringify({lessonId:btn.dataset.lesson,gameType:'word_search',itemIndex:index>=0?index:0,answer:value,correct})});updateStats(saved.stats);}catch(e){console.warn(e);}board.selected=[];card.querySelectorAll('.custom-word-cell').forEach(c=>c.classList.remove('selected'));card.querySelector('[data-selection]').textContent='Selection: —';}));
   }
-  async function init(){try{const data=await api('../api/games/content');lessons=data.lessons||[];render();}catch(error){root.innerHTML='<p class="custom-empty">Could not load your lessons: '+esc(error.message)+'</p>';}}
+  const loadingScreen = document.getElementById('activity-loading-screen');
+  function finishLoading(){ if(loadingScreen){ loadingScreen.classList.add('is-hidden'); loadingScreen.setAttribute('aria-hidden','true'); } }
+  async function init(){
+    try{
+      const data=await api('../api/games/content');
+      lessons=data.lessons||[];
+      render();
+      finishLoading();
+    }catch(error){
+      root.innerHTML='<p class="custom-empty">Não foi possível carregar suas atividades: '+esc(error.message)+'</p>';
+      finishLoading();
+    }
+  }
   init();
 })();
