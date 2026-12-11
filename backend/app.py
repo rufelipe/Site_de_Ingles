@@ -865,16 +865,19 @@ class AppHandler(BaseHTTPRequestHandler):
                     return
                 if method == "GET":
                     rows = db.execute("SELECT * FROM lesson_library ORDER BY lesson_number,created_at").fetchall()
+                    library_ids = [row["id"] for row in rows]
+                    attachment_map = {}
+                    game_type_map = {}
+                    if library_ids:
+                        for file in db.execute("SELECT library_lesson_id,id,name,mime_type AS type,size FROM lesson_library_attachments WHERE library_lesson_id = ANY(%s) ORDER BY created_at", (library_ids,)).fetchall():
+                            attachment_map.setdefault(file["library_lesson_id"], []).append({key: file[key] for key in ("id","name","type","size")})
+                        for game in db.execute("SELECT library_lesson_id,game_type FROM lesson_library_games WHERE library_lesson_id = ANY(%s)", (library_ids,)).fetchall():
+                            game_type_map.setdefault(game["library_lesson_id"], []).append(game["game_type"])
                     result = []
                     for row in rows:
                         item = dict(row)
-                        item["attachments"] = [dict(file) for file in db.execute(
-                            "SELECT id,name,mime_type AS type,size FROM lesson_library_attachments WHERE library_lesson_id=%s ORDER BY created_at",
-                            (row["id"],)
-                        ).fetchall()]
-                        item["gameTypes"] = [game["game_type"] for game in db.execute(
-                            "SELECT game_type FROM lesson_library_games WHERE library_lesson_id=%s", (row["id"],)
-                        ).fetchall()]
+                        item["attachments"] = attachment_map.get(row["id"], [])
+                        item["gameTypes"] = game_type_map.get(row["id"], [])
                         result.append(item)
                     return self.send_json(200, {"lessons": result})
                 data = self.json_body()
@@ -1479,24 +1482,31 @@ class AppHandler(BaseHTTPRequestHandler):
                     lessons = db.execute("SELECT * FROM lessons WHERE student_id=%s AND lesson_released=1 ORDER BY created_at DESC", (user["id"],)).fetchall()
                 else:
                     lessons = db.execute("SELECT l.*,u.name AS student_name,u.username,creator.name AS created_by_name FROM lessons l JOIN users u ON u.id=l.student_id LEFT JOIN users creator ON creator.id=l.created_by ORDER BY l.created_at DESC").fetchall()
-                result = []
-                for lesson in lessons:
-                    item = dict(lesson)
+                result = [dict(lesson) for lesson in lessons]
+                library_ids = list(dict.fromkeys(item["library_lesson_id"] for item in result if item.get("library_lesson_id")))
+                legacy_ids = [item["id"] for item in result if not item.get("library_lesson_id")]
+                lesson_ids = [item["id"] for item in result]
+                attachment_map = {}
+                history_map = {}
+                if library_ids:
+                    for row in db.execute("SELECT library_lesson_id AS owner_id,id,name,mime_type AS type,size FROM lesson_library_attachments WHERE library_lesson_id = ANY(%s) ORDER BY created_at", (library_ids,)).fetchall():
+                        attachment_map.setdefault(row["owner_id"], []).append({key: row[key] for key in ("id","name","type","size")})
+                if legacy_ids:
+                    for row in db.execute("SELECT lesson_id AS owner_id,id,name,mime_type AS type,size FROM attachments WHERE lesson_id = ANY(%s) ORDER BY created_at", (legacy_ids,)).fetchall():
+                        attachment_map.setdefault(row["owner_id"], []).append({key: row[key] for key in ("id","name","type","size")})
+                if lesson_ids:
+                    for row in db.execute("SELECT lesson_id,action,actor_name,created_at FROM lesson_audit WHERE lesson_id = ANY(%s) ORDER BY created_at DESC", (lesson_ids,)).fetchall():
+                        history_map.setdefault(row["lesson_id"], []).append({key: row[key] for key in ("action","actor_name","created_at")})
+                for item in result:
                     item["completed"] = bool(item["completed"])
-                    if item.get("library_lesson_id"):
-                        item["attachments"] = [dict(row) for row in db.execute("SELECT id,name,mime_type AS type,size FROM lesson_library_attachments WHERE library_lesson_id=%s ORDER BY created_at", (item["library_lesson_id"],))]
-                    else:
-                        item["attachments"] = [dict(row) for row in db.execute("SELECT id,name,mime_type AS type,size FROM attachments WHERE lesson_id=%s ORDER BY created_at", (item["id"],))]
+                    item["attachments"] = attachment_map.get(item.get("library_lesson_id") or item["id"], [])
                     item["lesson_released"] = bool(item.get("lesson_released", 1))
-                    item["games_released"] = bool(item["games_released"])
-                    item["history"] = [dict(row) for row in db.execute("SELECT action,actor_name,created_at FROM lesson_audit WHERE lesson_id=%s ORDER BY created_at DESC", (item["id"],))]
-                    result.append(item)
+                    item["games_released"] = bool(item.get("games_released"))
+                    item["history"] = history_map.get(item["id"], [])
                 audit_rows = []
                 if user["role"] in ("teacher", "admin"):
-                    audit_rows = db.execute("""SELECT a.*,u.name AS student_name FROM lesson_audit a
-                        LEFT JOIN users u ON u.id=a.student_id ORDER BY a.created_at DESC LIMIT 200""").fetchall()
+                    audit_rows = db.execute("SELECT a.*,u.name AS student_name FROM lesson_audit a LEFT JOIN users u ON u.id=a.student_id ORDER BY a.created_at DESC LIMIT 200").fetchall()
                 return self.send_json(200, {"lessons": result, "history": [dict(row) for row in audit_rows]})
-
             if path == "/api/lessons" and method == "POST":
                 staff = self.require_staff(db, user)
                 if not staff:
