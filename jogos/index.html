@@ -73,8 +73,6 @@
         </div>
       </section>
 
-      <section class="assigned-lessons-section" id="assigned-lessons"><div class="section-heading"><div><span class="eyebrow">CONTEÚDO DO PROFESSOR</span><h2>Minhas lições e atividades</h2></div><span class="section-note">Escolha uma atividade para abrir no painel.</span></div><div id="assigned-lessons-list"><p>Carregando suas aulas…</p></div></section>
-
       <section class="games-section" id="jogos">
         <div class="section-heading">
           <div><span class="eyebrow">APRENDA BRINCANDO</span><h2>Escolha seu desafio</h2></div>
@@ -82,7 +80,8 @@
         </div>
 
         <div class="game-layout">
-          <div class="game-list" aria-label="Atividades disponíveis">
+          <div class="game-list" id="assigned-lessons-list" aria-label="Atividades disponíveis"><p class="custom-empty-note">Carregando seus desafios…</p></div>
+          <div class="legacy-game-list" hidden aria-hidden="true">
             <button class="game-card active" data-mode="vocabulary" type="button">
               <span class="game-icon icon-purple">Aa</span>
               <span class="game-info"><strong>Quiz de vocabulário</strong><small>Descubra novas palavras</small></span>
