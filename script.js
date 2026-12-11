@@ -594,12 +594,11 @@ loginForm.addEventListener('submit', async (event) => {
     loginPage.hidden = true;
     studentDashboard.hidden = false;
     document.body.dataset.view = 'dashboard';
-    try {
-      const resultSettings = await schoolApi('/api/settings');
-      applyPreferences(resultSettings.settings || {});
-    } catch { applyPreferences({}); }
-    await showAssignedLessons(currentStudentUsername);
     applyLanguage(currentLanguage);
+    schoolApi('/api/settings')
+      .then((resultSettings) => applyPreferences(resultSettings.settings || {}))
+      .catch(() => applyPreferences({}));
+    showAssignedLessons(currentStudentUsername);
     updateStudentGameProgressWidget();
     document.getElementById('dashboard-title').focus();
   } catch (error) {
