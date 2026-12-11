@@ -25,18 +25,19 @@
   const can = (permission) => isAdmin() || currentUser?.permissions?.includes(permission);
 
   async function loadData() {
-    const [userData, lessonData, libraryData, animationData] = await Promise.all([
-      schoolApi('/api/users'), schoolApi('/api/lessons'), schoolApi('/api/lesson-library'), schoolApi('/api/loading-animations')
-    ]);
+    const requests = [
+      schoolApi('/api/users'), schoolApi('/api/lessons'),
+      schoolApi('/api/lesson-library'), schoolApi('/api/loading-animations')
+    ];
+    if (isAdmin()) requests.push(schoolApi('/api/feedback'));
+    const results = await Promise.all(requests);
+    const [userData, lessonData, libraryData, animationData] = results;
     users = userData.users || [];
     lessons = lessonData.lessons || [];
     lessonHistory = lessonData.history || [];
     libraryLessons = libraryData.lessons || [];
     loadingAnimations = animationData.animations || [];
-    if (isAdmin()) {
-      const feedbackData = await schoolApi('/api/feedback');
-      feedback = feedbackData.feedback || [];
-    }
+    if (isAdmin()) feedback = results[4]?.feedback || [];
   }
 
   function showTeacherPortal(user) {
