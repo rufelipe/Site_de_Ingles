@@ -742,6 +742,4 @@ document.querySelectorAll('.game-card').forEach((card) => {
 });
 
 updateDashboard();
-// Mostra o primeiro desafio imediatamente; carrega perfil, XP e materiais em paralelo.
-renderQuiz();
-loadAssignedLessonContent();
+// As atividades exibidas nesta página são carregadas pelo painel personalizado do professor.
