@@ -123,7 +123,7 @@
     const menu = availableByLesson.map(({lesson,available}, lessonIndex) => {
       const heading = `<div class="custom-menu-lesson-heading"><span>AULA ${Number(lesson.lesson_number)||1}</span><strong>${esc(lesson.title)}</strong></div>`;
       if (!lesson.games_released) return `<div class="custom-menu-lesson">${heading}<p class="learner-locked-message">🔒 Jogos ainda não liberados</p></div>`;
-      return `<div class="custom-menu-lesson">${heading}${available.map(([type,label]) => `<button class="custom-activity-choice ${selectedActivity?.lessonIndex===lessonIndex&&selectedActivity?.type===type?'active':''}" type="button" data-select-activity="${lessonIndex}|${type}"><span>${esc(label.replace(/^\\d+\\. /,''))}</span><span aria-hidden="true">↗</span></button>`).join('') || '<p class="custom-empty-note">Nenhuma atividade disponível.</p>'}</div>`;
+      return `<div class="custom-menu-lesson">${heading}${available.map(([type,label]) => `<button class="custom-activity-choice ${selectedActivity?.lessonIndex===lessonIndex&&selectedActivity?.type===type?'active':''}" type="button" data-select-activity="${lessonIndex}|${type}"><span>${esc(label.replace(/^\d+\. /,''))}</span><span aria-hidden="true">↗</span></button>`).join('') || '<p class="custom-empty-note">Nenhuma atividade disponível.</p>'}</div>`;
     }).join('');
     const selected = selectedActivity ? availableByLesson[selectedActivity.lessonIndex] : null;
     const selectedLabel = selected?.available.find(([type])=>type===selectedActivity.type)?.[1] || '';
