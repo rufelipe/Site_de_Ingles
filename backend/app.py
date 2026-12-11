@@ -1359,29 +1359,32 @@ class AppHandler(BaseHTTPRequestHandler):
                 if user["role"] != "student":
                     return self.send_json(403, {"error": "Área exclusiva do aluno."})
                 lesson_rows = db.execute("SELECT id,title,description,level,lesson_number,completed,games_released,lesson_released,library_lesson_id,created_at FROM lessons WHERE student_id=%s AND lesson_released=1 ORDER BY created_at ASC", (user["id"],)).fetchall()
-                lessons_payload = []
-                for lesson_row in lesson_rows:
-                    lesson_item = dict(lesson_row)
-                    lesson_item["completed"] = bool(lesson_item["completed"])
-                    lesson_item["games_released"] = bool(lesson_item["games_released"])
-
-                    if lesson_item["games_released"]:
-                        game_rows = db.execute("SELECT game_type,payload FROM lesson_library_games WHERE library_lesson_id=%s", (lesson_item["library_lesson_id"],)).fetchall() if lesson_item.get("library_lesson_id") else db.execute("SELECT game_type,payload FROM lesson_game_content WHERE lesson_id=%s", (lesson_item["id"],)).fetchall()
-                        lesson_item["games"] = {row["game_type"]: json.loads(row["payload"]) for row in game_rows if row["game_type"] != "match_words"}
-                    else:
-                        lesson_item["games"] = {}
-                    lesson_item["gameProgress"] = [dict(row) for row in db.execute("SELECT game_type,item_index,correct FROM lesson_game_progress WHERE lesson_id=%s AND user_id=%s", (lesson_item["id"], user["id"])).fetchall()]
-
-                    lesson_item["notes"] = [dict(note) for note in db.execute("SELECT content FROM notes WHERE user_id=%s AND lesson_id=%s AND content<>'' ORDER BY updated_at", (user["id"], lesson_item["id"])).fetchall()]
-                    if lesson_item.get("library_lesson_id"):
-                        lesson_files = db.execute("SELECT id,name,mime_type AS type,content FROM lesson_library_attachments WHERE library_lesson_id=%s ORDER BY created_at", (lesson_item["library_lesson_id"],)).fetchall()
-                    else:
-                        lesson_files = db.execute("SELECT id,name,mime_type AS type,content FROM attachments WHERE lesson_id=%s ORDER BY created_at", (lesson_item["id"],)).fetchall()
-                    lesson_item["attachments"] = [{"id": file_row["id"], "name": file_row["name"], "type": file_row["type"], "text": extract_attachment_text(file_row["name"], file_row["type"], file_row["content"])} for file_row in lesson_files]
-                    lessons_payload.append(lesson_item)
+                lessons_payload = [dict(row) for row in lesson_rows]
+                lesson_ids = [item["id"] for item in lessons_payload]
+                library_ids = list(dict.fromkeys(item["library_lesson_id"] for item in lessons_payload if item.get("library_lesson_id")))
+                for item in lessons_payload:
+                    item["completed"] = bool(item["completed"])
+                    item["games_released"] = bool(item["games_released"])
+                    item["games"] = {}
+                    item["gameProgress"] = []
+                if library_ids:
+                    game_rows = db.execute("SELECT library_lesson_id,game_type,payload FROM lesson_library_games WHERE library_lesson_id = ANY(%s)", (library_ids,)).fetchall()
+                    games_by_library = {}
+                    for row in game_rows:
+                        if row["game_type"] != "match_words":
+                            games_by_library.setdefault(row["library_lesson_id"], {})[row["game_type"]] = json.loads(row["payload"])
+                    for item in lessons_payload:
+                        if item["games_released"]:
+                            item["games"] = games_by_library.get(item.get("library_lesson_id"), {})
+                if lesson_ids:
+                    progress_rows = db.execute("SELECT lesson_id,game_type,item_index,correct FROM lesson_game_progress WHERE lesson_id = ANY(%s) AND user_id=%s", (lesson_ids, user["id"])).fetchall()
+                    progress_by_lesson = {}
+                    for row in progress_rows:
+                        progress_by_lesson.setdefault(row["lesson_id"], []).append({key: row[key] for key in ("game_type", "item_index", "correct")})
+                    for item in lessons_payload:
+                        item["gameProgress"] = progress_by_lesson.get(item["id"], [])
                 stats = db.execute("SELECT xp,correct_answers,streak,last_active FROM game_stats WHERE user_id=%s", (user["id"],)).fetchone()
                 return self.send_json(200, {"lessons": lessons_payload, "stats": dict(stats) if stats else {"xp": 0, "correct_answers": 0, "streak": 0, "last_active": ""}})
-
             if path == "/api/games/attempts" and method == "POST":
                 if user["role"] != "student":
                     return self.send_json(403, {"error": "Área exclusiva do aluno."})
