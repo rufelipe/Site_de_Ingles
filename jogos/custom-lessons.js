@@ -133,14 +133,14 @@
       const buttons = available.map(([type,label]) => {
         const [icon,iconClass] = icons[type] || ['✦','icon-purple'];
         const active = selectedActivity?.lessonIndex===lessonIndex&&selectedActivity?.type===type;
-        return `<button class="game-card custom-game-choice ${active?'active':''}" type="button" data-select-activity="${lessonIndex}|${type}"><span class="game-icon ${iconClass}">${icon}</span><span class="game-info"><strong>${esc(label.replace(/^\\d+\\. /,''))}</strong><small> ${esc(lesson.title)}</small></span><span class="game-arrow" aria-hidden="true">↗</span></button>`;
+        return `<button class="game-card custom-game-choice ${active?'active':''}" type="button" data-select-activity="${lessonIndex}|${type}"><span class="game-icon ${iconClass}">${icon}</span><span class="game-info"><strong>${esc(label.replace(/^\d+\. /,''))}</strong><small> ${esc(lesson.title)}</small></span><span class="game-arrow" aria-hidden="true">↗</span></button>`;
       }).join('');
       return `<div class="custom-menu-lesson">${heading}${buttons || '<p class="custom-empty-note">Nenhuma atividade disponível.</p>'}</div>`;
     }).join('');
     root.innerHTML = menu;
     const selected = selectedActivity ? availableByLesson[selectedActivity.lessonIndex] : null;
     const selectedLabel = selected?.available.find(([type])=>type===selectedActivity.type)?.[1] || '';
-    panel.innerHTML = selected ? `<div class="custom-play-content"><span class="custom-play-eyebrow">${esc(selected.lesson.title)} · ${esc(selectedLabel.replace(/^\\d+\\. /,''))}</span>${gameMarkup(selected.lesson,selectedActivity.type,selected.games[selectedActivity.type])}</div>` : '<div class="custom-play-empty"><h3>Escolha um desafio</h3><p>Selecione um jogo na lista para começar.</p></div>';
+    panel.innerHTML = selected ? `<div class="custom-play-content"><span class="custom-play-eyebrow">${esc(selected.lesson.title)} · ${esc(selectedLabel.replace(/^\d+\. /,''))}</span>${gameMarkup(selected.lesson,selectedActivity.type,selected.games[selectedActivity.type])}</div>` : '<div class="custom-play-empty"><h3>Escolha um desafio</h3><p>Selecione um jogo na lista para começar.</p></div>';
 
     root.querySelectorAll('[data-check-text]').forEach(btn=>btn.addEventListener('click',async()=>{const task=btn.closest('.custom-task'),input=task.querySelector('.custom-answer'),feedback=task.querySelector('.custom-feedback'),value=input.value,answer=btn.dataset.answer,correct=norm(value)===norm(answer);feedback.textContent=correct?'Well done! Correct answer.':'Not quite. Expected answer: '+answer;feedback.className='custom-feedback '+(correct?'is-correct':'is-wrong');try{const saved=await api('../api/games/custom-attempt',{method:'POST',body:JSON.stringify({lessonId:btn.dataset.lesson,gameType:btn.dataset.type,itemIndex:Number(btn.dataset.index),answer:value,correct})});updateStats(saved.stats);}catch(e){console.warn(e);}}));
     root.querySelectorAll('[data-unscramble-word]').forEach(word=>word.addEventListener('click',()=>{const input=word.closest('.custom-task').querySelector('.custom-answer');input.value=(input.value.trim()+' '+word.textContent).trim();word.disabled=true;input.focus();}));
