@@ -906,13 +906,18 @@ class AppHandler(BaseHTTPRequestHandler):
                 if not isinstance(games.get("listening"), dict) or not games["listening"].get("data"):
                     return self.send_json(400, {"error": "Envie o áudio da atividade Listening."})
                 crossword = games.get("crossword", {}).get("entries", [])
-                if not isinstance(crossword, list) or len(crossword) < 3 or len(crossword) > 20 or any(not x.get("word") for x in crossword):
-                    return self.send_json(400, {"error": "Palavras cruzadas precisa ter de 3 a 20 palavras."})
-                try:
-                    games["crossword"] = {"entries": generate_crossword_clues_with_gemini([str(x["word"]).upper() for x in crossword])}
-                except Exception as error:
-                    print("Crossword clue generation failed:", repr(error))
-                    return self.send_json(502, {"error": "Não foi possível gerar as dicas das palavras cruzadas. Tente novamente."})
+                if not isinstance(crossword, list) or len(crossword) < 3 or len(crossword) > 20:
+                    return self.send_json(400, {"error": "Palavras cruzadas precisa ter de 3 a 20 palavras, cada uma com sua dica."})
+                normalized_crossword = []
+                for entry in crossword:
+                    if not isinstance(entry, dict):
+                        return self.send_json(400, {"error": "Cada palavra cruzada precisa conter uma palavra e uma dica."})
+                    word = re.sub(r"[^A-Z]", "", str(entry.get("word", "")).upper())
+                    clue = str(entry.get("clue", "")).strip()[:240]
+                    if not 2 <= len(word) <= 15 or not clue:
+                        return self.send_json(400, {"error": "Confira as palavras cruzadas: cada palavra deve ter de 2 a 15 letras e uma dica preenchida."})
+                    normalized_crossword.append({"word": word, "clue": clue})
+                games["crossword"] = {"entries": normalized_crossword}
                 games["match_words"] = {"disabled": True}
                 if len(json.dumps(games, ensure_ascii=False)) > 25000000:
                     return self.send_json(400, {"error": "O conteúdo dos jogos está muito grande."})
