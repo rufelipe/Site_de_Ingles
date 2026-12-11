@@ -168,8 +168,18 @@
   function finishLoading(){ if(loadingScreen){ loadingScreen.classList.add('is-hidden'); loadingScreen.setAttribute('aria-hidden','true'); } }
   async function init(){
     try{
-      const data=await api('../api/games/content');
+      const [data, animationData] = await Promise.all([
+        api('../api/games/content'),
+        api('../api/loading-animations/active').catch(() => ({ animation: null }))
+      ]);
       lessons=data.lessons||[];
+      const animationImage = document.getElementById('loading-animation-image');
+      const animationPlaceholder = document.getElementById('loading-animation-placeholder');
+      if (animationData.animation?.data && animationImage) {
+        animationImage.src = animationData.animation.data;
+        animationImage.hidden = false;
+        if (animationPlaceholder) animationPlaceholder.hidden = true;
+      }
       render();
       finishLoading();
     }catch(error){
