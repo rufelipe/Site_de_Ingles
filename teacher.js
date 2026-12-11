@@ -6,6 +6,7 @@
   let users = [];
   let lessons = [];
   let libraryLessons = [];
+  let loadingAnimations = [];
   let currentListeningAudio = null;
   let listeningRecorder = null;
   let lessonHistory = [];
@@ -24,13 +25,14 @@
   const can = (permission) => isAdmin() || currentUser?.permissions?.includes(permission);
 
   async function loadData() {
-    const [userData, lessonData, libraryData] = await Promise.all([
-      schoolApi('/api/users'), schoolApi('/api/lessons'), schoolApi('/api/lesson-library')
+    const [userData, lessonData, libraryData, animationData] = await Promise.all([
+      schoolApi('/api/users'), schoolApi('/api/lessons'), schoolApi('/api/lesson-library'), schoolApi('/api/loading-animations')
     ]);
     users = userData.users || [];
     lessons = lessonData.lessons || [];
     lessonHistory = lessonData.history || [];
     libraryLessons = libraryData.lessons || [];
+    loadingAnimations = animationData.animations || [];
     if (isAdmin()) {
       const feedbackData = await schoolApi('/api/feedback');
       feedback = feedbackData.feedback || [];
@@ -60,7 +62,7 @@
   function render() {
     const students = users.filter((user) => user.role === 'student');
     const teachers = users.filter((user) => user.role === 'teacher');
-    const tabs = [['overview', 'Visão geral', true], ['students', 'Alunos', can('students') || can('lessons') || can('reports')], ['lessons', 'Lições', can('lessons')], ['games', 'Jogos', can('lessons')], ['reports', 'Resultados', can('reports')], ['feedback', `Feedbacks${feedback.length ? ` (${feedback.length})` : ''}`, isAdmin()], ['team', 'Professores', isAdmin()], ['profile', 'Meu perfil', true]].filter((item) => item[2]);
+    const tabs = [['overview', 'Visão geral', true], ['students', 'Alunos', can('students') || can('lessons') || can('reports')], ['lessons', 'Lições', can('lessons')], ['games', 'Jogos', can('lessons')], ['animation', 'Animação', true], ['reports', 'Resultados', can('reports')], ['feedback', `Feedbacks${feedback.length ? ` (${feedback.length})` : ''}`, isAdmin()], ['team', 'Professores', isAdmin()], ['profile', 'Meu perfil', true]].filter((item) => item[2]);
     if (!tabs.some((item) => item[0] === tab)) tab = 'overview';
     portal.innerHTML = `<div class="teacher-shell"><header class="teacher-header"><div class="teacher-brand"><span class="teacher-brand-mark">E</span><span>English School <small>· Gestão escolar</small></span></div><div class="teacher-header-actions"><span class="teacher-user-chip">${esc(currentUser.name)}</span><button class="teacher-button secondary" data-action="logout">Sair</button></div></header>
       <nav class="teacher-tabs" aria-label="Seções do painel">${tabs.map(([key, label]) => `<button class="teacher-tab ${tab === key ? 'active' : ''}" data-tab="${key}">${label}</button>`).join('')}</nav><section class="teacher-view" id="teacher-view">${view(students, teachers)}</section><p class="teacher-storage-note">Os dados são salvos no banco de dados do servidor.</p></div>`;
@@ -116,6 +118,9 @@
     $('[data-action="open-student"]', portal)?.addEventListener('change', async (event) => { selectedStudent = event.target.value; selectedProgress = selectedStudent ? ((await schoolApi(`/api/progress?userId=${encodeURIComponent(selectedStudent)}`)).progress || []) : []; render(); });
     portal.querySelectorAll('[data-action="permissions"]').forEach((form) => form.addEventListener('submit', savePermissions));
     $('[data-action="save-profile"]', portal)?.addEventListener('submit', saveProfile);
+    $('[data-action="upload-loading-animation"]', portal)?.addEventListener('submit', saveLoadingAnimation);
+    portal.querySelectorAll('[data-action="activate-animation"]').forEach((button) => button.addEventListener('click', () => activateLoadingAnimation(button.dataset.id)));
+    portal.querySelectorAll('[data-action="delete-animation"]').forEach((button) => button.addEventListener('click', () => deleteLoadingAnimation(button.dataset.id)));
     if (tab === 'games' && selectedGamesLesson) loadGamesEditor(selectedGamesLesson);
 
   }
@@ -162,6 +167,9 @@
       <label data-game-panel="crossword" class="teacher-field teacher-game-panel" hidden>Palavras cruzadas — de 3 a 20 palavras<textarea name="gameCrossword" rows="8" placeholder="APPLE - A round fruit that can be red or green&#10;HOUSE - A place where people live&#10;WATER - Something we drink every day"></textarea><small>Uma palavra por linha, no formato: PALAVRA - DICA. Cadastre de 3 a 20 palavras e escreva a dica manualmente em inglês.</small></label>
       </div></div><div class="teacher-save-bottom"><button class="teacher-button teacher-game-save-button" type="submit"><span aria-hidden="true">✓</span> Salvar</button></div></form></article>` : '<p class="teacher-empty">Cadastre uma lição na aba Lições para começar a preparar os jogos.</p>'}`;
     }
+    if (tab === 'animation') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PERSONALIZAÇÃO DA EXPERIÊNCIA</p><h1 class="teacher-heading">Animação</h1><p class="teacher-muted">Envie GIFs temáticos e escolha qual aparecerá enquanto os alunos aguardam o carregamento das atividades.</p></div></div>
+      <article class="teacher-card"><h2>Adicionar GIF</h2><form class="teacher-form" data-action="upload-loading-animation"><label class="teacher-field">Nome da animação<input name="name" required maxlength="120" placeholder="Ex.: Natal"></label><label class="teacher-field">Arquivo GIF<input name="file" type="file" accept="image/gif,.gif" required><small>GIF animado de até 5 MB.</small></label><button class="teacher-button" type="submit">Enviar GIF</button></form></article>
+      <article class="teacher-card"><h2>Biblioteca de animações</h2>${loadingAnimations.length ? loadingAnimations.map((item) => `<div class="teacher-animation-row"><div><strong>${esc(item.name)}</strong><small>${(Number(item.size)||0)/1024/1024 < 1 ? Math.max(1,Math.round((Number(item.size)||0)/1024)) + ' KB' : ((Number(item.size)||0)/1024/1024).toFixed(1) + ' MB'}</small></div><div class="teacher-inline-actions">${item.is_active ? '<span class="teacher-animation-active">Em uso</span>' : `<button class="teacher-button secondary" type="button" data-action="activate-animation" data-id="${esc(item.id)}">Usar esta</button>`}<button class="teacher-button danger" type="button" data-action="delete-animation" data-id="${esc(item.id)}">Excluir</button></div></div>`).join('') : '<p class="teacher-empty">Nenhum GIF cadastrado ainda.</p>'}</article>`;
     if (tab === 'reports') {
       const studentLessons = lessons.filter((lesson) => lesson.student_id === selectedStudent);
       const completed = studentLessons.filter((lesson) => lesson.completed).length;
@@ -504,6 +512,37 @@
       currentUser.username = values.username; alert('Perfil atualizado.');
     } catch (error) { alert(error.message); }
   }
+  async function saveLoadingAnimation(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const file = form.elements.file.files?.[0];
+    if (!file || file.type !== 'image/gif' || file.size > 5 * 1024 * 1024) {
+      alert('Selecione um GIF válido de até 5 MB.');
+      return;
+    }
+    try {
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Não foi possível ler o GIF.'));
+        reader.readAsDataURL(file);
+      });
+      await schoolApi('/api/loading-animations', { method: 'POST', body: { name: form.elements.name.value.trim(), type: file.type, data } });
+      tab = 'animation';
+      await refresh();
+      alert('GIF salvo na biblioteca. Escolha “Usar esta” para ativá-lo.');
+    } catch (error) { alert(error.message); }
+  }
+  async function activateLoadingAnimation(id) {
+    try { await schoolApi('/api/loading-animations/' + encodeURIComponent(id), { method: 'PATCH', body: {} }); tab = 'animation'; await refresh(); }
+    catch (error) { alert(error.message); }
+  }
+  async function deleteLoadingAnimation(id) {
+    if (!confirm('Excluir este GIF da biblioteca?')) return;
+    try { await schoolApi('/api/loading-animations/' + encodeURIComponent(id), { method: 'DELETE' }); tab = 'animation'; await refresh(); }
+    catch (error) { alert(error.message); }
+  }
+
   async function logout() {
     try { await schoolApi('/api/auth/logout', { method: 'POST', body: {} }); } catch { /* Clear the visible session even if the network is unavailable. */ }
     portal.hidden = true; $('.login-page').hidden = false; document.body.dataset.view = 'login'; document.body.dataset.role = 'aluno';
