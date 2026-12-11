@@ -5,7 +5,8 @@
   const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm = v => String(v||'').trim().toLocaleLowerCase('pt-BR').replace(/[.!?]+$/,'').replace(/\s+/g,' ');
   const api = async (url,options={}) => { const r=await fetch(url,{credentials:'same-origin',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}}); const d=await r.json(); if(!r.ok) throw new Error(d.error||'Falha na operação.'); return d; };
-  let lessons=[];\n  let selectedActivity=null;
+  let lessons=[];
+  let selectedActivity=null;
   const wordSearchBoards = new Map();
   function makeWordBoard(rawWords) {
     const words = rawWords.map(w=>String(w).toUpperCase().replace(/[^A-Z]/g,'')).filter(Boolean);
