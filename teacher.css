@@ -275,3 +275,11 @@ body[data-view="teacher"] { color-scheme:dark; background:#08070b; }
   font-weight: 700;
 }
 #teacher-portal .teacher-game-save-button span { font-size: 11px; }
+
+
+.teacher-animation-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 0; border-bottom:1px solid #eeeaf3; }
+.teacher-animation-row:last-child { border-bottom:0; }
+.teacher-animation-row > div:first-child { display:grid; gap:4px; }
+.teacher-animation-row small { color:#82788c; font-size:11px; }
+.teacher-animation-active { display:inline-flex; align-items:center; border-radius:999px; padding:6px 10px; background:#eee7f8; color:#7042a7; font-size:11px; font-weight:800; }
+@media (max-width:620px) { .teacher-animation-row { align-items:flex-start; flex-direction:column; } }
