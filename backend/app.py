@@ -6,6 +6,7 @@ import json
 import mimetypes
 import os
 import random
+import re
 import secrets
 import psycopg
 from psycopg.rows import dict_row
