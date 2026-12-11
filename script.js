@@ -313,11 +313,27 @@ function renderStudentLessonFile() {
   const name = escapeStudentText(file.name || 'Arquivo da lição');
   const kind = studentFileKind(file);
   document.getElementById('student-lesson-title').textContent = file.name || activeStudentLesson.title || 'Lição';
-  const url = studentAttachmentUrls.get(String(file.id));
-  let preview = '';
+  let url = studentAttachmentUrls.get(String(file.id));
   if (!url) {
-    preview = `<div class="student-file-empty">O arquivo “${name}” não está disponível neste navegador.<br>Peça ao professor para enviá-lo novamente.</div>`;
-  } else if (kind === 'image') {
+    viewer.innerHTML = '<div class="student-file-empty">Carregando arquivo da lição…</div>';
+    fetch(`/api/files/${encodeURIComponent(file.id)}/content`, { credentials: 'same-origin' })
+      .then((response) => { if (!response.ok) throw new Error('Arquivo indisponível'); return response.blob(); })
+      .then((blob) => {
+        const objectUrl = URL.createObjectURL(blob);
+        studentAttachmentUrls.set(String(file.id), objectUrl);
+        assignedLessonsList?.querySelectorAll('img[data-student-attachment]').forEach((image) => {
+          if (image.dataset.studentAttachment === String(file.id)) image.src = objectUrl;
+        });
+        if (activeStudentLesson === lessonForFile && activeStudentFileIndex === fileIndexForFile) renderStudentLessonFile();
+      })
+      .catch(() => { if (activeStudentLesson === lessonForFile && activeStudentFileIndex === fileIndexForFile) viewer.innerHTML = '<div class="student-file-empty">Não foi possível carregar este arquivo. Tente novamente.</div>'; });
+    const lessonForFile = activeStudentLesson;
+    const fileIndexForFile = activeStudentFileIndex;
+    fileNav.innerHTML = files.length > 1 ? `<span>Lição ${activeStudentFileIndex + 1} de ${files.length}</span>` : '<span>1 lição</span>';
+    return;
+  }
+  let preview = '';
+  if (kind === 'image') {
     studentImageZoom = 1;
     preview = `<div class="student-image-preview"><div class="student-image-controls" role="group" aria-label="Controles de zoom da imagem"><button type="button" data-image-zoom="out" aria-label="Diminuir zoom">−</button><span data-image-zoom-level>100%</span><button type="button" data-image-zoom="in" aria-label="Aumentar zoom">+</button><button type="button" data-image-zoom="reset">Ajustar</button></div><div class="student-image-viewport"><img class="student-file-image" src="${url}" alt="${name}" style="width: 100%"></div></div>`;
   } else if (kind === 'pdf') {
@@ -427,16 +443,6 @@ async function showAssignedLessons(username) {
     if (!currentAssignedLessons.length) return;
     renderAssignedLessonList();
     assignedLessonsSection.hidden = false;
-    const fileIds = [...new Set(currentAssignedLessons.flatMap((lesson) => (lesson.attachments || []).map((file) => String(file.id))))];
-    await Promise.all(fileIds.map(async (id) => {
-      const blob = await schoolApi(`/api/files/${encodeURIComponent(id)}/content`);
-      studentAttachmentUrls.set(id, URL.createObjectURL(blob));
-    }));
-    assignedLessonsList.querySelectorAll('img[data-student-attachment]').forEach((image) => {
-      const url = studentAttachmentUrls.get(image.dataset.studentAttachment);
-      if (url) image.src = url;
-    });
-    if (activeStudentLesson) renderStudentLessonFile();
   } catch {
     assignedLessonsList.innerHTML = '<p>Não foi possível carregar as lições ou seus arquivos neste navegador.</p>';
     assignedLessonsSection.hidden = false;
@@ -582,6 +588,9 @@ loginForm.addEventListener('submit', async (event) => {
     }
     currentStudentUsername = user.username;
     currentStudentName = user.name || user.username;
+    const displayName = currentStudentName.trim().split(/\s+/)[0] || currentStudentName;
+    document.querySelector('[data-i18n="helloRudson"]').textContent = `Olá, ${currentStudentName}`;
+    document.querySelector('.profile-details strong').textContent = displayName;
     loginPage.hidden = true;
     studentDashboard.hidden = false;
     document.body.dataset.view = 'dashboard';
