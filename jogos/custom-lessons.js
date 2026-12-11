@@ -98,7 +98,7 @@
         const key=r+'-'+col, number=starts[key];
         return `<label class="custom-crossword-square">${number?`<small>${number}</small>`:''}<input aria-label="Letra ${r+1}, ${col+1}" maxlength="1" autocomplete="off" autocapitalize="characters" data-crossword-cell="${key}"></label>`;
       }).join('')).join('');
-      const clues=board.entries.slice().sort((a,b)=>a.number-b.number).map(entry=>`<p class="custom-crossword-hint"><b>${entry.number}.</b> ${esc(entry.clue)}</p>`).join('');
+      const clues=board.entries.slice().sort((a,b)=>a.number-b.number).map(entry=>`<p class="custom-crossword-hint" role="button" tabindex="0" data-crossword-start="${entry.row}-${entry.col}" data-crossword-direction="${entry.dir}"><b>${entry.number}.</b> ${esc(entry.clue)}</p>`).join('');
       return `<div class="custom-game-card custom-crossword-game"><div class="custom-crossword-board" style="--crossword-columns:${board.cols}">${cells}</div><div class="custom-crossword-list">${clues}</div><button type="button" class="custom-crossword-submit" data-check-crossword data-lesson="${lesson.id}" data-entries="${esc(JSON.stringify(board.entries.map(entry=>({number:entry.number,sourceIndex:entry.sourceIndex,positions:entry.positions,word:entry.word}))))}">Corrigir</button><div class="custom-feedback" data-crossword-feedback aria-live="polite"></div></div>`;
     }
 
@@ -170,6 +170,29 @@
         updateStats(result.stats);
       }catch(error){feedback.textContent=error.message||'Não foi possível corrigir agora. Tente novamente.';feedback.className='custom-feedback is-wrong';btn.disabled=false;btn.textContent='Tentar novamente';}
     }));
+    root.querySelectorAll('[data-crossword-start]').forEach(hint=>{
+      const focusStart=()=>{const input=panel.querySelector('[data-crossword-cell="'+hint.dataset.crosswordStart+'"]');if(input){input.dataset.activeDirection=hint.dataset.crosswordDirection;input.focus();}};
+      hint.addEventListener('click',focusStart);
+      hint.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();focusStart();}});
+    });
+    root.querySelectorAll('[data-crossword-cell]').forEach(input=>{
+      input.addEventListener('focus',()=>{if(!input.dataset.activeDirection)input.dataset.activeDirection='across';});
+      input.addEventListener('input',()=>{
+        input.value=input.value.toUpperCase().replace(/[^A-Z]/g,'').slice(-1);
+        if(!input.value)return;
+        const [r,c]=input.dataset.crosswordCell.split('-').map(Number),dir=input.dataset.activeDirection||'across';
+        const nextKey=dir==='down'?(r+1)+'-'+c:r+'-'+(c+1);
+        const next=panel.querySelector('[data-crossword-cell="'+nextKey+'"]');
+        if(next){next.dataset.activeDirection=dir;next.focus();}
+      });
+      input.addEventListener('keydown',event=>{
+        if(event.key!=='Backspace'||input.value)return;
+        const [r,c]=input.dataset.crosswordCell.split('-').map(Number),dir=input.dataset.activeDirection||'across';
+        const prevKey=dir==='down'?(r-1)+'-'+c:r+'-'+(c-1);
+        const prev=panel.querySelector('[data-crossword-cell="'+prevKey+'"]');
+        if(prev){prev.focus();prev.value='';event.preventDefault();}
+      });
+    });
     root.querySelectorAll('[data-check-crossword]').forEach(btn=>btn.addEventListener('click',async()=>{
       const card=btn.closest('.custom-crossword-game'),feedback=card.querySelector('[data-crossword-feedback]');
       const entries=JSON.parse(btn.dataset.entries||'[]');
