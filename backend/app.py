@@ -288,10 +288,6 @@ def extract_attachment_text(name, mime_type, content):
 
 
 def grade_translation_with_gemini(english_sentence, student_translation):
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError("A variável GEMINI_API_KEY não está configurada no Render.")
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
     prompt = (
         "Você é um professor paciente de inglês que avalia traduções de alunos brasileiros iniciantes. "
         "Avalie a tradução do inglês para o português brasileiro. Considere principalmente se o sentido foi preservado; "
@@ -303,21 +299,10 @@ def grade_translation_with_gemini(english_sentence, student_translation):
         "corrected_translation (tradução natural correta em português), explanation (explicação simples em português), "
         "spelling_notes (observação curta de grafia ou string vazia), punctuation_notes (observação curta de pontuação ou string vazia). "
         "Use 80 ou mais quando o significado estiver correto, mesmo com pequenos erros. "
-        "Frase original em inglês: " + json.dumps(english_sentence, ensure_ascii=False) + "\n"
+        "Frase original em inglês: " + json.dumps(english_sentence, ensure_ascii=False) + "\\n"
         "Tradução do aluno: " + json.dumps(student_translation, ensure_ascii=False)
     )
-    url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
-    body = json.dumps({
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {"temperature": 0.2, "responseMimeType": "application/json", "maxOutputTokens": 450}
-    }).encode("utf-8")
-    request = Request(url, data=body, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, method="POST")
-    with urlopen(request, timeout=25) as response:
-        result = json.loads(response.read().decode("utf-8"))
-    raw = result["candidates"][0]["content"]["parts"][0]["text"]
-    grade = json.loads(raw)
-    if not isinstance(grade, dict):
-        raise ValueError("A IA retornou uma correção inválida.")
+    grade = gemini_json_response([{"text": prompt}], temperature=0.2, max_tokens=450, timeout=35)
     score = max(0, min(100, int(grade.get("score", 0))))
     return {
         "score": score,
@@ -329,7 +314,6 @@ def grade_translation_with_gemini(english_sentence, student_translation):
         "spellingNotes": str(grade.get("spelling_notes", ""))[:300],
         "punctuationNotes": str(grade.get("punctuation_notes", ""))[:300]
     }
-
 
 
 def gemini_json_response(parts, temperature=0.2, max_tokens=700, timeout=35):
@@ -1132,7 +1116,7 @@ class AppHandler(BaseHTTPRequestHandler):
                     grade = grade_translation_with_gemini(str(item["prompt"])[:500], answer)
                 except Exception as error:
                     print("AI translation grading failed:", repr(error))
-                    return self.send_json(502, {"error": "Não foi possível corrigir agora. Tente novamente em instantes."})
+                    return self.send_json(502, {"error": str(error)[:500] or "Não foi possível corrigir agora. Tente novamente em instantes."})
                 score = grade["score"]
                 correct = grade["correct"]
                 db.execute("INSERT INTO lesson_game_progress(id,user_id,lesson_id,game_type,item_index,answer,correct,score) VALUES(%s,%s,%s,'translate',%s,%s,%s,%s)",
