@@ -161,35 +161,35 @@
     panel.querySelectorAll('[data-check-activity]').forEach(btn=>btn.addEventListener('click',async()=>{
       const card=btn.closest('.custom-game-card'),type=btn.dataset.gameType,lessonId=btn.dataset.lesson;
       const tasks=[...card.querySelectorAll('.custom-task')];
-      const feedbacks=tasks.map(task=>task.querySelector('.custom-feedback'));
-      const requests=tasks.map((task,index)=>{
-        const input=task.querySelector('.custom-answer');
-        const value=input?.value?.trim()||'';
-        const feedback=feedbacks[index];
-        if(!value){feedback.textContent='Responda esta questão antes de corrigir.';feedback.className='custom-feedback is-wrong';return null;}
-        feedback.textContent='Avaliando sua resposta...';feedback.className='custom-feedback';
-        if(type==='translate') return api('../api/games/translate-check',{method:'POST',body:JSON.stringify({lessonId,itemIndex:index,answer:value})});
-        return api('../api/games/ai-check',{method:'POST',body:JSON.stringify({lessonId,gameType:type,itemIndex:index,answer:value})});
-      });
-      if(requests.every(request=>request===null))return;
+      if(!tasks.length)return;
       btn.disabled=true;btn.textContent='Corrigindo...';
-      try{
-        const results=await Promise.all(requests.map(request=>request||Promise.resolve(null)));
-        results.forEach((result,index)=>{
-          if(!result)return;
-          const grade=result.grade||{},feedback=feedbacks[index],input=tasks[index].querySelector('.custom-answer');
+      let completed=0,failed=false;
+      for(let index=0;index<tasks.length;index++){
+        const task=tasks[index],input=task.querySelector('.custom-answer'),feedback=task.querySelector('.custom-feedback');
+        const value=input?.value?.trim()||'';
+        if(!value){
+          if(feedback){feedback.textContent='Responda esta questão antes de corrigir.';feedback.className='custom-feedback is-wrong';}
+          continue;
+        }
+        if(feedback){feedback.textContent='Avaliando sua resposta...';feedback.className='custom-feedback';}
+        try{
+          const result=type==='translate'
+            ? await api('../api/games/translate-check',{method:'POST',body:JSON.stringify({lessonId,itemIndex:index,answer:value})})
+            : await api('../api/games/ai-check',{method:'POST',body:JSON.stringify({lessonId,gameType:type,itemIndex:index,answer:value})});
+          const grade=result.grade||{};
           const correctAnswer=type==='translate'?grade.correctedTranslation:grade.correctedAnswer;
           const details='<strong>'+esc(grade.status||'Resultado')+' · '+Number(grade.score||0)+'/100</strong><p>'+esc(grade.feedback||'')+'</p>'+(correctAnswer?'<p><b>Resposta sugerida:</b> '+esc(correctAnswer)+'</p>':'')+(grade.explanation?'<p><b>Explicação:</b> '+esc(grade.explanation)+'</p>':'')+(grade.spellingNotes?'<p><b>Grafia:</b> '+esc(grade.spellingNotes)+'</p>':'')+(grade.punctuationNotes?'<p><b>Pontuação:</b> '+esc(grade.punctuationNotes)+'</p>':'');
-          feedback.innerHTML=details;feedback.className='custom-feedback '+(grade.correct?'is-correct':Number(grade.score)>=50?'is-partial':'is-wrong');
+          if(feedback){feedback.innerHTML=details;feedback.className='custom-feedback '+(grade.correct?'is-correct':Number(grade.score)>=50?'is-partial':'is-wrong');}
           if(input)input.disabled=true;
-          updateStats(result.stats);
-        });
-        btn.textContent='Atividade corrigida';
-      }catch(error){
-        const pending=feedbacks.find(feedback=>feedback&&!feedback.textContent.includes('Resultado'));
-        if(pending){pending.textContent=error.message||'Não foi possível corrigir agora. Tente novamente.';pending.className='custom-feedback is-wrong';}
-        btn.disabled=false;btn.textContent='Tentar novamente';
+          updateStats(result.stats);completed++;
+        }catch(error){
+          failed=true;
+          if(feedback){feedback.textContent=error.message||'Não foi possível corrigir agora. Tente novamente.';feedback.className='custom-feedback is-wrong';}
+        }
       }
+      if(failed){btn.disabled=false;btn.textContent=completed?'Tentar corrigir novamente':'Tentar novamente';}
+      else if(completed){btn.textContent='Atividade corrigida';}
+      else {btn.disabled=false;btn.textContent='Corrigir';}
     }));
     panel.querySelectorAll('[data-crossword-start]').forEach(hint=>{
       const focusStart=()=>{const input=panel.querySelector('[data-crossword-cell="'+hint.dataset.crosswordStart+'"]');if(input){input.dataset.activeDirection=hint.dataset.crosswordDirection;input.focus();}};
