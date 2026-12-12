@@ -19,6 +19,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 ROOT = Path(__file__).resolve().parent.parent
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
@@ -342,10 +343,43 @@ def gemini_json_response(parts, temperature=0.2, max_tokens=700, timeout=35):
         "generationConfig": {"temperature": temperature, "responseMimeType": "application/json", "maxOutputTokens": max_tokens}
     }).encode("utf-8")
     request = Request(url, data=body, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, method="POST")
-    with urlopen(request, timeout=timeout) as response:
-        result = json.loads(response.read().decode("utf-8"))
-    raw = result["candidates"][0]["content"]["parts"][0]["text"]
-    parsed = json.loads(raw)
+    try:
+        with urlopen(request, timeout=timeout) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except HTTPError as error:
+        try:
+            detail = json.loads(error.read().decode("utf-8")).get("error", {}).get("message", "")
+        except Exception:
+            detail = ""
+        print("Gemini API HTTP error:", error.code, detail[:500])
+        if error.code == 400:
+            raise RuntimeError("A solicitação enviada à IA foi recusada (erro 400). Verifique o modelo e o formato do áudio, se aplicável.")
+        if error.code == 401 or error.code == 403:
+            raise RuntimeError("A chave GEMINI_API_KEY foi recusada ou não tem permissão para usar o modelo.")
+        if error.code == 404:
+            raise RuntimeError("O modelo configurado em GEMINI_MODEL não foi encontrado.")
+        if error.code == 429:
+            raise RuntimeError("A IA atingiu o limite temporário de uso. Aguarde um minuto e tente novamente.")
+        if error.code >= 500:
+            raise RuntimeError("O serviço do Gemini está temporariamente indisponível. Tente novamente em instantes.")
+        raise RuntimeError("O Gemini recusou a correção (HTTP " + str(error.code) + ").")
+    except URLError as error:
+        print("Gemini API connection error:", repr(error))
+        raise RuntimeError("Não foi possível conectar ao serviço do Gemini. Verifique a conexão do servidor.")
+    candidates = result.get("candidates") or []
+    if not candidates:
+        feedback = result.get("promptFeedback", {})
+        raise RuntimeError("O Gemini não retornou uma resposta para corrigir esta atividade. " + str(feedback.get("blockReason", "")))
+    content = candidates[0].get("content") or {}
+    response_parts = content.get("parts") or []
+    raw = next((part.get("text") for part in response_parts if part.get("text")), "")
+    if not raw:
+        raise RuntimeError("O Gemini retornou uma resposta vazia.")
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as error:
+        print("Gemini returned invalid JSON:", raw[:500])
+        raise RuntimeError("A IA respondeu em um formato inesperado. Tente novamente.") from error
     if not isinstance(parsed, dict):
         raise ValueError("A IA retornou um conteúdo inválido.")
     return parsed
@@ -1174,7 +1208,7 @@ class AppHandler(BaseHTTPRequestHandler):
                     grade = grade_custom_activity_with_gemini(game_type, source, answer, audio)
                 except Exception as error:
                     print("AI custom activity grading failed:", repr(error))
-                    return self.send_json(502, {"error": "A IA não conseguiu corrigir agora. Tente novamente em instantes."})
+                    return self.send_json(502, {"error": str(error)[:500] or "A IA não conseguiu corrigir agora. Tente novamente em instantes."})
                 score = grade["score"]
                 correct = grade["correct"]
                 db.execute("INSERT INTO lesson_game_progress(id,user_id,lesson_id,game_type,item_index,answer,correct,score) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)",
