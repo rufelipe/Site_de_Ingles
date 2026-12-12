@@ -313,3 +313,19 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
   .custom-crossword-square { width:27px; height:27px; }
   .custom-crossword-square input { font-size:13px; }
 }
+
+
+/* Um único botão de correção por atividade */
+.custom-activity-submit {
+  display:block;
+  margin:18px 0 4px auto;
+  min-width:112px;
+  padding:10px 18px;
+  border:0;
+  border-radius:9px;
+  background:#7652c8;
+  color:#fff;
+  font:700 13px inherit;
+  cursor:pointer;
+}
+.custom-activity-submit:disabled { opacity:.65; cursor:wait; }
