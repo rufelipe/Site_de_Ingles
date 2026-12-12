@@ -86,7 +86,7 @@
   }
 
   function gameMarkup(lesson,type,payload) {
-    if(type==='listening') return `<div class="custom-game-card"><h3>6. Listening</h3><p>Ouça a frase em inglês e escreva o que você entendeu. Você pode diminuir a velocidade do áudio.</p><audio class="custom-listening-audio" controls preload="metadata" src="data:${esc(payload.type||'audio/webm')};base64,${payload.data||''}"></audio><label class="custom-audio-speed">Velocidade <select data-audio-speed><option value="1">Normal</option><option value="0.85">0,85x</option><option value="0.7">0,7x</option><option value="0.5">0,5x</option></select></label><textarea class="custom-answer" placeholder="Escreva em inglês o que você ouviu"></textarea><button data-ai-check data-game-type="listening" data-lesson="${lesson.id}" data-index="0" type="button">Corrigir</button><div class="custom-feedback" aria-live="polite"></div></div>`;
+    if(type==='listening') return `<div class="custom-game-card"><h3>6. Listening</h3><p>Ouça a frase em inglês e escreva o que você entendeu. Você pode diminuir a velocidade do áudio.</p><audio class="custom-listening-audio" controls preload="metadata" src="data:${esc(payload.type||'audio/webm')};base64,${payload.data||''}"></audio><label class="custom-audio-speed">Velocidade <select data-audio-speed><option value="1">Normal</option><option value="0.85">0,85x</option><option value="0.7">0,7x</option><option value="0.5">0,5x</option></select></label><textarea class="custom-answer" placeholder="Escreva em inglês o que você ouviu"></textarea><div class="custom-feedback" aria-live="polite"></div></div>`;
     if(type==='word_search') { const board=makeWordBoard(payload.words||[]); wordSearchBoards.set(lesson.id,board); const grid=board.grid.map((row,r)=>row.map((letter,c)=>`<button type="button" class="custom-word-cell" data-cell="${r*15+c}">${letter}</button>`).join('')).join(''); const hints=board.words.map((word,i)=>`<span class="custom-word-hint" data-hint="${i}">Starts with ${word[0]} · ${word.length} letters</span>`).join(''); return `<div class="custom-game-card"><h3>7. Caça-palavras</h3><p>Find the words in the grid. Click the letters in order, then check your selection.</p><div class="custom-word-grid">${grid}</div><div class="custom-word-hints">${hints}</div><p class="custom-selection" data-selection>Selection: —</p><button data-check-board data-lesson="${lesson.id}" type="button">Check selection</button> <button data-clear-board type="button" class="secondary">Clear</button><small class="custom-feedback"></small></div>`; }
     if(type==='crossword') {
       const board=buildCrossword(payload.entries||[]);
@@ -106,16 +106,16 @@
     const items=Array.isArray(payload)?payload:[];
     if(!items.length)return '';
     const body=items.map((item,i)=>{
-      if(type==='translate' && item.grading==='ai_translation')return `<div class="custom-task"><p><b>${i+1}.</b> ${esc(item.prompt)}</p><input class="custom-answer" placeholder="Digite a tradução em português" autocomplete="off"><button data-check-translation data-lesson="${lesson.id}" data-index="${i}" type="button">Corrigir</button><div class="custom-feedback" aria-live="polite"></div></div>`;
-      if(type==='create_sentence' && Array.isArray(item.words))return `<div class="custom-task"><p><b>${i+1}.</b> Crie uma frase em inglês usando todas estas palavras:</p><div class="custom-chips">${(item.words||[]).map(word=>'<span>'+esc(word)+'</span>').join(' ')}</div><input class="custom-answer" placeholder="Escreva sua frase em inglês" autocomplete="off"><button data-ai-check data-game-type="create_sentence" data-lesson="${lesson.id}" data-index="${i}" type="button">Corrigir</button><div class="custom-feedback" aria-live="polite"></div></div>`;
+      if(type==='translate' && item.grading==='ai_translation')return `<div class="custom-task"><p><b>${i+1}.</b> ${esc(item.prompt)}</p><input class="custom-answer" placeholder="Digite a tradução em português" autocomplete="off"><div class="custom-feedback" aria-live="polite"></div></div>`;
+      if(type==='create_sentence' && Array.isArray(item.words))return `<div class="custom-task"><p><b>${i+1}.</b> Crie uma frase em inglês usando todas estas palavras:</p><div class="custom-chips">${(item.words||[]).map(word=>'<span>'+esc(word)+'</span>').join(' ')}</div><input class="custom-answer" placeholder="Escreva sua frase em inglês" autocomplete="off"><div class="custom-feedback" aria-live="polite"></div></div>`;
       if(type==='create_sentence')return `<div class="custom-task"><p><b>${i+1}.</b> ${esc(item.prompt||'Create a sentence')}</p><input class="custom-answer" placeholder="Your answer"><button data-check-text data-lesson="${lesson.id}" data-type="create_sentence" data-index="${i}" data-answer="${esc(item.answer||'')}" type="button">Check</button><small class="custom-feedback"></small></div>`;
       if(type==='unscramble'){const words=String(item.sentence).split(/\s+/),shuffled=words.slice().sort(()=>Math.random()-.5);if(shuffled.join(' ')===words.join(' '))shuffled.reverse();return `<div class="custom-task custom-task-unscramble"><b class="custom-task-number">${i+1}.</b><div class="custom-chips">${shuffled.map(w=>'<button type="button" class="word-chip" data-unscramble-word>'+esc(w)+'</button>').join(' ')}</div><input class="custom-answer" placeholder="Sua frase em inglês" autocomplete="off"><button class="custom-unscramble-submit" data-ai-check data-game-type="unscramble" data-lesson="${lesson.id}" data-index="${i}" type="button">Corrigir</button><div class="custom-feedback" aria-live="polite"></div></div>`;}
       if(type==='match_words')return `<div class="custom-task"><p>${i+1}. ${esc(item.word)}</p><select class="custom-answer"><option value="">Choose the translation</option>${items.map(v=>`<option value="${esc(v.meaning)}">${esc(v.meaning)}</option>`).join('')}</select><button data-check-text data-lesson="${lesson.id}" data-type="${type}" data-index="${i}" data-answer="${esc(item.meaning)}" type="button">Check</button><small class="custom-feedback"></small></div>`;
       if(type==='grammar_quiz' && Array.isArray(item.choices))return `<div class="custom-task"><p><b>${i+1}.</b> ${esc(item.prompt)}</p><select class="custom-answer"><option value="">Choose an answer</option>${item.choices.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select><button data-check-text data-lesson="${lesson.id}" data-type="grammar_quiz" data-index="${i}" data-answer="${esc(item.answer)}" type="button">Check</button><small class="custom-feedback"></small></div>`;
-      if(type==='grammar_quiz')return `<div class="custom-task"><p><b>${i+1}.</b> ${esc(item.prompt)}</p><input class="custom-answer" placeholder="Complete a frase em inglês" autocomplete="off"><button data-ai-check data-game-type="grammar_quiz" data-lesson="${lesson.id}" data-index="${i}" type="button">Corrigir</button><div class="custom-feedback" aria-live="polite"></div></div>`;
+      if(type==='grammar_quiz')return `<div class="custom-task"><p><b>${i+1}.</b> ${esc(item.prompt)}</p><input class="custom-answer" placeholder="Complete a frase em inglês" autocomplete="off"><div class="custom-feedback" aria-live="polite"></div></div>`;
       return '';
     }).join('');
-    return `<div class="custom-game-card"><h3>${types.find(t=>t[0]===type)[1]}</h3>${body}</div>`;
+    return `<div class="custom-game-card"><h3>${types.find(t=>t[0]===type)[1]}</h3>${body}<button type="button" class="custom-activity-submit" data-check-activity data-game-type="${type}" data-lesson="${lesson.id}">Corrigir</button></div>`;
   }
   root.addEventListener('click', (event) => {
     const choice = event.target.closest('[data-select-activity]');
@@ -158,39 +158,98 @@
     panel.querySelectorAll('[data-check-text]').forEach(btn=>btn.addEventListener('click',async()=>{const task=btn.closest('.custom-task'),input=task.querySelector('.custom-answer'),feedback=task.querySelector('.custom-feedback'),value=input.value,answer=btn.dataset.answer,correct=norm(value)===norm(answer);feedback.textContent=correct?'Well done! Correct answer.':'Not quite. Expected answer: '+answer;feedback.className='custom-feedback '+(correct?'is-correct':'is-wrong');try{const saved=await api('../api/games/custom-attempt',{method:'POST',body:JSON.stringify({lessonId:btn.dataset.lesson,gameType:btn.dataset.type,itemIndex:Number(btn.dataset.index),answer:value,correct})});updateStats(saved.stats);}catch(e){console.warn(e);}}));
     panel.querySelectorAll('[data-unscramble-word]').forEach(word=>word.addEventListener('click',()=>{const input=word.closest('.custom-task').querySelector('.custom-answer');input.value=(input.value.trim()+' '+word.textContent).trim();word.disabled=true;input.focus();}));
     panel.querySelectorAll('[data-audio-speed]').forEach(select=>select.addEventListener('change',()=>{const audio=select.closest('.custom-game-card').querySelector('audio');if(audio)audio.playbackRate=Number(select.value)||1;}));
-    panel.querySelectorAll('[data-ai-check]').forEach(btn=>btn.addEventListener('click',async()=>{
-      const card=btn.closest('.custom-game-card,.custom-task,.custom-crossword-clue'),input=card.querySelector('.custom-answer,[data-crossword-answer]'),feedback=card.querySelector('.custom-feedback'),value=input?.value?.trim()||'';
-      if(!value){feedback.textContent='Digite sua resposta antes de enviar.';feedback.className='custom-feedback is-wrong';return;}
-      btn.disabled=true;btn.textContent='Corrigindo...';feedback.textContent='Analisando sua resposta...';feedback.className='custom-feedback';
+    panel.querySelectorAll('[data-check-activity]').forEach(btn=>btn.addEventListener('click',async()=>{
+      const card=btn.closest('.custom-game-card'),type=btn.dataset.gameType,lessonId=btn.dataset.lesson;
+      const tasks=[...card.querySelectorAll('.custom-task')];
+      const feedbacks=tasks.map(task=>task.querySelector('.custom-feedback'));
+      const requests=tasks.map((task,index)=>{
+        const input=task.querySelector('.custom-answer');
+        const value=input?.value?.trim()||'';
+        const feedback=feedbacks[index];
+        if(!value){feedback.textContent='Responda esta questão antes de corrigir.';feedback.className='custom-feedback is-wrong';return null;}
+        feedback.textContent='Avaliando sua resposta...';feedback.className='custom-feedback';
+        if(type==='translate') return api('../api/games/translate-check',{method:'POST',body:JSON.stringify({lessonId,itemIndex:index,answer:value})});
+        return api('../api/games/ai-check',{method:'POST',body:JSON.stringify({lessonId,gameType:type,itemIndex:index,answer:value})});
+      });
+      if(requests.every(request=>request===null))return;
+      btn.disabled=true;btn.textContent='Corrigindo...';
       try{
-        const result=await api('../api/games/ai-check',{method:'POST',body:JSON.stringify({lessonId:btn.dataset.lesson,gameType:btn.dataset.gameType||'listening',itemIndex:Number(btn.dataset.index||0),answer:value})}),grade=result.grade||{};
-        feedback.innerHTML='<strong>'+esc(grade.status||'Resultado')+' · '+Number(grade.score||0)+'/100</strong><p>'+esc(grade.feedback||'')+'</p><p><b>Resposta esperada:</b> '+esc(grade.correctedAnswer||'')+'</p><p><b>Explicação:</b> '+esc(grade.explanation||'')+'</p>'+(grade.spellingNotes?'<p><b>Grafia:</b> '+esc(grade.spellingNotes)+'</p>':'')+(grade.punctuationNotes?'<p><b>Pontuação:</b> '+esc(grade.punctuationNotes)+'</p>':'');
-        feedback.className='custom-feedback '+(grade.correct?'is-correct':(Number(grade.score)>=50?'is-partial':'is-wrong'));input.disabled=true;btn.textContent='Corrigido';
-        if(btn.dataset.gameType==='crossword'&&grade.correct){const letters=value.toUpperCase().replace(/[^A-Z]/g,'');(btn.dataset.cells||'').split(',').forEach((key,i)=>{const cell=card.closest('.custom-game-card').querySelector('[data-crossword-cell="'+key+'"]');if(cell)cell.textContent=letters[i]||'';});}
-        updateStats(result.stats);
-      }catch(error){feedback.textContent=error.message||'Não foi possível corrigir agora. Tente novamente.';feedback.className='custom-feedback is-wrong';btn.disabled=false;btn.textContent='Tentar novamente';}
+        const results=await Promise.all(requests.map(request=>request||Promise.resolve(null)));
+        results.forEach((result,index)=>{
+          if(!result)return;
+          const grade=result.grade||{},feedback=feedbacks[index],input=tasks[index].querySelector('.custom-answer');
+          const correctAnswer=type==='translate'?grade.correctedTranslation:grade.correctedAnswer;
+          const details='<strong>'+esc(grade.status||'Resultado')+' · '+Number(grade.score||0)+'/100</strong><p>'+esc(grade.feedback||'')+'</p>'+(correctAnswer?'<p><b>Resposta sugerida:</b> '+esc(correctAnswer)+'</p>':'')+(grade.explanation?'<p><b>Explicação:</b> '+esc(grade.explanation)+'</p>':'')+(grade.spellingNotes?'<p><b>Grafia:</b> '+esc(grade.spellingNotes)+'</p>':'')+(grade.punctuationNotes?'<p><b>Pontuação:</b> '+esc(grade.punctuationNotes)+'</p>':'');
+          feedback.innerHTML=details;feedback.className='custom-feedback '+(grade.correct?'is-correct':Number(grade.score)>=50?'is-partial':'is-wrong');
+          if(input)input.disabled=true;
+          updateStats(result.stats);
+        });
+        btn.textContent='Atividade corrigida';
+      }catch(error){
+        const pending=feedbacks.find(feedback=>feedback&&!feedback.textContent.includes('Resultado'));
+        if(pending){pending.textContent=error.message||'Não foi possível corrigir agora. Tente novamente.';pending.className='custom-feedback is-wrong';}
+        btn.disabled=false;btn.textContent='Tentar novamente';
+      }
     }));
     panel.querySelectorAll('[data-crossword-start]').forEach(hint=>{
       const focusStart=()=>{const input=panel.querySelector('[data-crossword-cell="'+hint.dataset.crosswordStart+'"]');if(input){input.dataset.activeDirection=hint.dataset.crosswordDirection;input.focus();}};
       hint.addEventListener('click',focusStart);
       hint.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();focusStart();}});
     });
-    panel.querySelectorAll('[data-crossword-cell]').forEach(input=>{
-      input.addEventListener('focus',()=>{if(!input.dataset.activeDirection)input.dataset.activeDirection='across';});
-      input.addEventListener('input',()=>{
-        input.value=input.value.toUpperCase().replace(/[^A-Z]/g,'').slice(-1);
-        if(!input.value)return;
-        const [r,c]=input.dataset.crosswordCell.split('-').map(Number),dir=input.dataset.activeDirection||'across';
-        const nextKey=dir==='down'?(r+1)+'-'+c:r+'-'+(c+1);
-        const next=panel.querySelector('[data-crossword-cell="'+nextKey+'"]');
-        if(next){next.dataset.activeDirection=dir;next.focus();}
+    panel.querySelectorAll('.custom-crossword-game').forEach(card=>{
+      const entries=JSON.parse(card.querySelector('[data-check-crossword]').dataset.entries||'[]');
+      let activeEntry=null;
+      const chooseEntry=(cell)=>{
+        const key=cell.dataset.crosswordCell;
+        const candidates=entries.filter(entry=>entry.positions.some(([r,c])=>r+'-'+c===key));
+        if(!candidates.length)return;
+        if(candidates.length===1)activeEntry=candidates[0];
+        else {
+          const preferred=cell.dataset.activeDirection||'across';
+          activeEntry=candidates.find(entry=>(entry.positions[1]?.[0]===entry.positions[0]?.[0]?'across':'down')===preferred)||candidates[0];
+        }
+        card.querySelectorAll('[data-crossword-cell]').forEach(input=>input.classList.remove('is-active-word'));
+        activeEntry.positions.forEach(([r,c])=>card.querySelector('[data-crossword-cell="'+r+'-'+c+'"]')?.classList.add('is-active-word'));
+        cell.dataset.activeDirection=activeEntry.positions[1]?.[0]===activeEntry.positions[0]?.[0]?'across':'down';
+      };
+      const focusEntry=(entry)=>{
+        if(!entry)return;
+        activeEntry=entry;
+        const first=entry.positions.map(([r,c])=>card.querySelector('[data-crossword-cell="'+r+'-'+c+'"]')).find(input=>input&&!input.value);
+        const target=first||card.querySelector('[data-crossword-cell="'+entry.positions[0].join('-')+'"]');
+        if(target){chooseEntry(target);target.focus();}
+      };
+      card.querySelectorAll('[data-crossword-start]').forEach(hint=>{
+        const focusStart=()=>{const [r,c]=hint.dataset.crosswordStart.split('-').map(Number);const entry=entries.find(item=>item.row===r&&item.col===c&&((item.positions[1]?.[0]===r?'across':'down')===hint.dataset.crosswordDirection));focusEntry(entry);};
+        hint.addEventListener('click',focusStart);
+        hint.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();focusStart();}});
       });
-      input.addEventListener('keydown',event=>{
-        if(event.key!=='Backspace'||input.value)return;
-        const [r,c]=input.dataset.crosswordCell.split('-').map(Number),dir=input.dataset.activeDirection||'across';
-        const prevKey=dir==='down'?(r-1)+'-'+c:r+'-'+(c-1);
-        const prev=panel.querySelector('[data-crossword-cell="'+prevKey+'"]');
-        if(prev){prev.focus();prev.value='';event.preventDefault();}
+      card.querySelectorAll('[data-crossword-cell]').forEach(input=>{
+        input.addEventListener('click',()=>chooseEntry(input));
+        input.addEventListener('focus',()=>{if(!activeEntry)chooseEntry(input);});
+        input.addEventListener('keydown',event=>{
+          if(event.key==='Enter'){
+            event.preventDefault();
+            const current=entries.indexOf(activeEntry),next=entries[(current+1)%entries.length];
+            focusEntry(next);return;
+          }
+          if(event.key==='Backspace'){
+            event.preventDefault();
+            if(!activeEntry){chooseEntry(input);}
+            const index=activeEntry?.positions.findIndex(([r,c])=>r+'-'+c===input.dataset.crosswordCell)??-1;
+            if(index>=0){input.value='';const prev=activeEntry.positions[index-1];if(prev)card.querySelector('[data-crossword-cell="'+prev.join('-')+'"]')?.focus();}
+            return;
+          }
+          if(event.key.length===1&&/[a-zA-Z]/.test(event.key)){
+            event.preventDefault();
+            if(!activeEntry)chooseEntry(input);
+            const index=activeEntry?.positions.findIndex(([r,c])=>r+'-'+c===input.dataset.crosswordCell)??-1;
+            if(index<0)return;
+            input.value=event.key.toUpperCase();
+            const next=activeEntry.positions[index+1];
+            if(next)card.querySelector('[data-crossword-cell="'+next.join('-')+'"]')?.focus();
+          }
+        });
       });
     });
     panel.querySelectorAll('[data-check-crossword]').forEach(btn=>btn.addEventListener('click',async()=>{
