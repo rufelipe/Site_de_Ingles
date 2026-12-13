@@ -24,6 +24,7 @@ from urllib.error import HTTPError, URLError
 ROOT = Path(__file__).resolve().parent.parent
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 MAX_REQUEST_SIZE = 55 * 1024 * 1024
+LOADING_ANIMATION = None
 SESSION_SECONDS = 60 * 60 * 24 * 7
 
 # Modelos que falharam ficam temporariamente em cooldown para evitar repetir chamadas lentas.
@@ -849,6 +850,7 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_json(500, {"error": "Erro interno do servidor."})
 
     def api(self, method, path, query):
+        global LOADING_ANIMATION
         with connect() as db:
             if path == "/api/auth/login" and method == "POST":
                 data = self.json_body()
@@ -884,16 +886,16 @@ class AppHandler(BaseHTTPRequestHandler):
             parts = [part for part in path.split("/") if part]
 
 
-            if path == "/api/loading-animations" and method == "GET":
-                rows = db.execute("SELECT id,name,mime_type,OCTET_LENGTH(content) AS size,is_active,created_at FROM loading_animations ORDER BY created_at DESC").fetchall()
-                return self.send_json(200, {"animations": [dict(row) for row in rows]})
+            if path == "/api/loading-animations/active" and method == "GET":
+                if not LOADING_ANIMATION:
+                    return self.send_json(200, {"animation": None})
+                return self.send_json(200, {"animation": LOADING_ANIMATION})
 
             if path == "/api/loading-animations" and method == "POST":
                 staff = self.require_staff(db, user)
                 if not staff:
                     return
                 data = self.json_body()
-                name = str(data.get("name", "Animação")).strip()[:120] or "Animação"
                 mime_type = str(data.get("type", "")).lower().strip()
                 encoded = str(data.get("data", ""))
                 if mime_type not in ("image/gif", "video/mp4", "video/webm") or not encoded:
@@ -904,37 +906,16 @@ class AppHandler(BaseHTTPRequestHandler):
                     return self.send_json(400, {"error": "Não foi possível ler o arquivo enviado."})
                 valid_gif = mime_type == "image/gif" and raw.startswith((b"GIF87a", b"GIF89a")) and len(raw) <= 5 * 1024 * 1024
                 valid_mp4 = mime_type == "video/mp4" and len(raw) >= 12 and raw[4:8] == b"ftyp" and len(raw) <= 15 * 1024 * 1024
-                valid_webm = mime_type == "video/webm" and raw.startswith(b"\x1a\x45\xdf\xa3") and len(raw) <= 15 * 1024 * 1024
+                valid_webm = mime_type == "video/webm" and raw.startswith(b"\\x1a\\x45\\xdf\\xa3") and len(raw) <= 15 * 1024 * 1024
                 if not (valid_gif or valid_mp4 or valid_webm):
-                    return self.send_json(400, {"error": "GIF inválido (máx. 5 MB) ou vídeo MP4/WebM inválido (máx. 15 MB)."} )
-                animation_id = uuid.uuid4().hex
-                db.execute("INSERT INTO loading_animations(id,name,mime_type,content,is_active) VALUES(%s,%s,%s,%s,0)", (animation_id, name, mime_type, raw))
-                return self.send_json(201, {"saved": True, "id": animation_id})
-
-            if path == "/api/loading-animations/active" and method == "GET":
-                row = db.execute("SELECT id,name,mime_type,content FROM loading_animations WHERE is_active=1 ORDER BY created_at DESC LIMIT 1").fetchone()
-                if not row:
-                    return self.send_json(200, {"animation": None})
-                data_uri = "data:" + row["mime_type"] + ";base64," + base64.b64encode(bytes(row["content"])).decode("ascii")
-                return self.send_json(200, {"animation": {"id": row["id"], "name": row["name"], "type": row["mime_type"], "data": data_uri}})
-
-            if path.startswith("/api/loading-animations/") and method == "PATCH":
-                staff = self.require_staff(db, user)
-                if not staff:
-                    return
-                animation_id = path.rsplit("/", 1)[-1]
-                if not db.execute("SELECT id FROM loading_animations WHERE id=%s", (animation_id,)).fetchone():
-                    return self.send_json(404, {"error": "Animação não encontrada."})
-                db.execute("UPDATE loading_animations SET is_active=CASE WHEN id=%s THEN 1 ELSE 0 END", (animation_id,))
-                return self.send_json(200, {"saved": True})
-
-            if path.startswith("/api/loading-animations/") and method == "DELETE":
-                staff = self.require_staff(db, user)
-                if not staff:
-                    return
-                animation_id = path.rsplit("/", 1)[-1]
-                db.execute("DELETE FROM loading_animations WHERE id=%s", (animation_id,))
-                return self.send_json(200, {"deleted": True})
+                    return self.send_json(400, {"error": "GIF inválido (máx. 5 MB) ou vídeo MP4/WebM inválido (máx. 15 MB)."})
+                LOADING_ANIMATION = {
+                    "id": uuid.uuid4().hex,
+                    "name": str(data.get("name", "Animação"))[:120],
+                    "type": mime_type,
+                    "data": "data:" + mime_type + ";base64," + base64.b64encode(raw).decode("ascii")
+                }
+                return self.send_json(200, {"applied": True})
 
             if path == "/api/lesson-library" and method in ("GET", "POST"):
                 staff = self.require_staff(db, user)
@@ -966,52 +947,51 @@ class AppHandler(BaseHTTPRequestHandler):
                 for entry in entries:
                     number = int(entry.get("lessonNumber", 0))
                     title = str(entry.get("title", "")).strip()[:160]
-                    file_data = entry.get("pdf") or {}
+                    file_data = entry.get("image") or {}
                     filename = str(file_data.get("name", "")).strip()[:255]
-                    mime = str(file_data.get("type", "application/pdf"))[:120]
+                    mime = str(file_data.get("type", "")).lower().strip()[:120]
                     encoded = str(file_data.get("data", ""))
-                    if number < 1 or number > 999 or not title or not filename.lower().endswith(".pdf") or not encoded:
-                        return self.send_json(400, {"error": "Cada lição precisa de número, nome e um arquivo PDF."})
+                    extension_ok = filename.lower().endswith((".png", ".jpg", ".jpeg"))
+                    if number < 1 or number > 999 or not title or not extension_ok or mime not in ("image/png", "image/jpeg") or not encoded:
+                        return self.send_json(400, {"error": "Cada lição precisa de número, nome e uma imagem PNG ou JPG."})
                     try:
                         binary = base64.b64decode(encoded, validate=True)
                     except Exception:
-                        return self.send_json(400, {"error": "Um dos arquivos PDF está inválido."})
-                    if len(binary) > 18 * 1024 * 1024 or not binary.startswith(b"%PDF-"):
-                        return self.send_json(400, {"error": "Cada PDF deve ser válido e ter no máximo 18 MB."})
+                        return self.send_json(400, {"error": "Uma das imagens está inválida."})
+                    valid_png = mime == "image/png" and binary.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+                    valid_jpeg = mime == "image/jpeg" and binary.startswith(b"\\xff\\xd8\\xff")
+                    if len(binary) > 18 * 1024 * 1024 or not (valid_png or valid_jpeg):
+                        return self.send_json(400, {"error": "Cada imagem deve ser PNG ou JPG válida e ter no máximo 18 MB."})
                     total_bytes += len(binary)
                     if total_bytes > 38 * 1024 * 1024:
-                        return self.send_json(400, {"error": "O tamanho total dos PDFs deve ser de até 38 MB."})
+                        return self.send_json(400, {"error": "O tamanho total das imagens deve ser de até 38 MB."})
                     prepared.append((number, title, filename, mime, binary))
                 created = []
                 for number, title, filename, mime, binary in prepared:
                     lesson_id = uuid.uuid4().hex
                     db.execute("""INSERT INTO lesson_library(id,lesson_number,title,created_by)
                         VALUES(%s,%s,%s,%s)""", (lesson_id, number, title, staff["id"]))
-                    db.execute("""INSERT INTO lesson_library_attachments(id,library_lesson_id,name,mime_type,size,content)
-                        VALUES(%s,%s,%s,%s,%s,%s)""",
-                        (uuid.uuid4().hex, lesson_id, filename, mime, len(binary), binary))
-                    created.append(lesson_id)
-                return self.send_json(201, {"created": created})
-
-            if len(parts) == 3 and parts[1] == "lesson-library" and method == "PUT":
+                    db.execute("""INSERT INTO lesson_            if len(parts) == 3 and parts[1] == "lesson-library" and method == "PUT":
                 staff = self.require_staff(db, user)
                 if not staff:
                     return
                 library_id = parts[2]
                 if not db.execute("SELECT id FROM lesson_library WHERE id=%s", (library_id,)).fetchone():
                     return self.send_json(404, {"error": "Lição não encontrada."})
-                file_data = self.json_body().get("pdf") or {}
+                file_data = self.json_body().get("image") or {}
                 filename = str(file_data.get("name", "")).strip()[:255]
-                mime = str(file_data.get("type", "application/pdf"))[:120]
+                mime = str(file_data.get("type", "")).lower().strip()[:120]
                 encoded = str(file_data.get("data", ""))
-                if not filename.lower().endswith(".pdf") or not encoded:
-                    return self.send_json(400, {"error": "Envie um arquivo PDF válido."})
+                if not filename.lower().endswith((".png", ".jpg", ".jpeg")) or mime not in ("image/png", "image/jpeg") or not encoded:
+                    return self.send_json(400, {"error": "Envie uma imagem PNG ou JPG válida."})
                 try:
                     binary = base64.b64decode(encoded, validate=True)
                 except Exception:
-                    return self.send_json(400, {"error": "O arquivo PDF está inválido."})
-                if len(binary) > 18 * 1024 * 1024 or not binary.startswith(b"%PDF-"):
-                    return self.send_json(400, {"error": "O PDF deve ser válido e ter no máximo 18 MB."})
+                    return self.send_json(400, {"error": "A imagem está inválida."})
+                valid_png = mime == "image/png" and binary.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+                valid_jpeg = mime == "image/jpeg" and binary.startswith(b"\\xff\\xd8\\xff")
+                if len(binary) > 18 * 1024 * 1024 or not (valid_png or valid_jpeg):
+                    return self.send_json(400, {"error": "A imagem deve ser PNG ou JPG válida e ter no máximo 18 MB."})
                 db.execute("DELETE FROM lesson_library_attachments WHERE library_lesson_id=%s", (library_id,))
                 db.execute("""INSERT INTO lesson_library_attachments(id,library_lesson_id,name,mime_type,size,content)
                     VALUES(%s,%s,%s,%s,%s,%s)""",
