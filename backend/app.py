@@ -1511,7 +1511,7 @@ class AppHandler(BaseHTTPRequestHandler):
                     progress_rows = db.execute("SELECT lesson_id,game_type,item_index,answer,correct FROM lesson_game_progress WHERE lesson_id = ANY(%s) AND user_id=%s", (lesson_ids, user["id"])).fetchall()
                     progress_by_lesson = {}
                     for row in progress_rows:
-                        progress_by_lesson.setdefault(row["lesson_id"], []).append({key: row[key] for key in ("game_type", "item_index", "correct")})
+                        progress_by_lesson.setdefault(row["lesson_id"], []).append({key: row[key] for key in ("game_type", "item_index", "answer", "correct")})
                     for item in lessons_payload:
                         item["gameProgress"] = progress_by_lesson.get(item["id"], [])
                 stats = db.execute("SELECT xp,correct_answers,streak,last_active FROM game_stats WHERE user_id=%s", (user["id"],)).fetchone()
