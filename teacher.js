@@ -545,10 +545,12 @@
         reader.onerror = () => reject(new Error('Não foi possível ler o arquivo.'));
         reader.readAsDataURL(file);
       });
-      await schoolApi('/api/loading-animations', { method: 'POST', body: { name: form.elements.name.value.trim(), type: mime, data } });
+      const saved = await schoolApi('/api/loading-animations', { method: 'POST', body: { name: form.elements.name.value.trim(), type: mime, data } });
+      if (!saved?.id) throw new Error('A animação foi enviada, mas não recebemos a confirmação para ativá-la.');
+      await schoolApi('/api/loading-animations/' + encodeURIComponent(saved.id), { method: 'PATCH', body: {} });
       tab = 'animation';
       await refresh();
-      alert('Animação salva na biblioteca. Escolha “Usar esta” para ativá-la.');
+      alert('Animação salva e ativada. Ela será exibida durante o carregamento dos jogos.');
     } catch (error) { alert(error.message); }
   }
   async function activateLoadingAnimation(id) {
