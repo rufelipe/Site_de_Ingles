@@ -222,9 +222,11 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
 @media(prefers-reduced-motion:reduce){.chase-dog,.chase-bird,.chase-dust{animation:none}}
 
 
-/* GIF configurável pelo professor na tela de carregamento */
+/* GIFs e vídeos curtos configuráveis pelo professor na tela de carregamento */
 .loading-animation-frame { width:min(280px,72vw); height:150px; margin:14px auto 18px; display:grid; place-items:center; overflow:hidden; border-radius:18px; background:rgba(255,255,255,.08); }
-.loading-animation-frame img { display:block; width:100%; height:100%; object-fit:contain; }
+.loading-animation-frame img,
+.loading-animation-frame video { display:block; width:100%; height:100%; object-fit:contain; }
+.loading-animation-frame [hidden] { display:none !important; }
 .loading-animation-frame #loading-animation-placeholder { font-size:54px; color:#c6a4ff; animation:loading-placeholder-pulse 1.1s ease-in-out infinite alternate; }
 @keyframes loading-placeholder-pulse { from { opacity:.35; transform:scale(.85) rotate(-12deg); } to { opacity:1; transform:scale(1.08) rotate(12deg); } }
 
