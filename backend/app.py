@@ -896,14 +896,17 @@ class AppHandler(BaseHTTPRequestHandler):
                 name = str(data.get("name", "Animação")).strip()[:120] or "Animação"
                 mime_type = str(data.get("type", "")).lower().strip()
                 encoded = str(data.get("data", ""))
-                if mime_type != "image/gif" or not encoded:
-                    return self.send_json(400, {"error": "Envie um arquivo GIF válido."})
+                if mime_type not in ("image/gif", "video/mp4", "video/webm") or not encoded:
+                    return self.send_json(400, {"error": "Envie um GIF, vídeo MP4 ou vídeo WebM válido."})
                 try:
                     raw = base64.b64decode(encoded.split(",", 1)[-1], validate=True)
                 except Exception:
-                    return self.send_json(400, {"error": "Não foi possível ler o GIF enviado."})
-                if not raw.startswith((b"GIF87a", b"GIF89a")) or len(raw) > 5 * 1024 * 1024:
-                    return self.send_json(400, {"error": "O GIF deve ser válido e ter no máximo 5 MB."})
+                    return self.send_json(400, {"error": "Não foi possível ler o arquivo enviado."})
+                valid_gif = mime_type == "image/gif" and raw.startswith((b"GIF87a", b"GIF89a")) and len(raw) <= 5 * 1024 * 1024
+                valid_mp4 = mime_type == "video/mp4" and len(raw) >= 12 and raw[4:8] == b"ftyp" and len(raw) <= 15 * 1024 * 1024
+                valid_webm = mime_type == "video/webm" and raw.startswith(b"\x1a\x45\xdf\xa3") and len(raw) <= 15 * 1024 * 1024
+                if not (valid_gif or valid_mp4 or valid_webm):
+                    return self.send_json(400, {"error": "GIF inválido (máx. 5 MB) ou vídeo MP4/WebM inválido (máx. 15 MB)."} )
                 animation_id = uuid.uuid4().hex
                 db.execute("INSERT INTO loading_animations(id,name,mime_type,content,is_active) VALUES(%s,%s,%s,%s,0)", (animation_id, name, mime_type, raw))
                 return self.send_json(201, {"saved": True, "id": animation_id})
