@@ -28,6 +28,8 @@ SESSION_SECONDS = 60 * 60 * 24 * 7
 
 # Modelos que falharam ficam temporariamente em cooldown para evitar repetir chamadas lentas.
 AI_MODEL_COOLDOWN = {}
+AI_AVAILABLE_MODELS = []
+AI_AVAILABLE_MODELS_AT = 0
 
 
 def connect():
@@ -316,58 +318,112 @@ def grade_translation_with_gemini(english_sentence, student_translation):
     }
 
 
+def list_gemini_generation_models(api_key):
+    """Lista modelos realmente disponíveis para esta chave e compatíveis com generateContent."""
+    global AI_AVAILABLE_MODELS, AI_AVAILABLE_MODELS_AT
+    now = time.time()
+    if AI_AVAILABLE_MODELS and now - AI_AVAILABLE_MODELS_AT < 600:
+        return AI_AVAILABLE_MODELS
+    request = Request(
+        "https://generativelanguage.googleapis.com/v1beta/models",
+        headers={"x-goog-api-key": api_key},
+        method="GET"
+    )
+    try:
+        with urlopen(request, timeout=8) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        available = []
+        for item in payload.get("models", []):
+            name = str(item.get("name", "")).replace("models/", "").strip()
+            methods = item.get("supportedGenerationMethods") or []
+            if name and "generateContent" in methods:
+                available.append(name)
+        AI_AVAILABLE_MODELS = available
+        AI_AVAILABLE_MODELS_AT = now
+        return available
+    except Exception as error:
+        print("Gemini model discovery failed:", repr(error))
+        return []
+
+
 def gemini_json_response(parts, temperature=0.2, max_tokens=700, timeout=35):
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("A variável GEMINI_API_KEY não está configurada no Render.")
-    model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip()
-    url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
+
+    configured = os.environ.get("GEMINI_MODEL", "").strip()
+    preferred = [
+        configured,
+        "gemini-3.8-flash",
+        "gemini-3.5-flash",
+        "gemini-3.5-flash-lite",
+        "gemini-3.7-flash",
+        "gemini-3.1-flash-lite",
+        "gemini-3.6-flash",
+        "gemini-2.5-flash"
+    ]
+    available = list_gemini_generation_models(api_key)
+    # Prioriza o modelo configurado e os Flash rápidos; usa somente IDs anunciados pela API.
+    ordered = []
+    for model in preferred + available:
+        if model and model in available and model not in ordered:
+            ordered.append(model)
+    # Se a listagem da API estiver temporariamente indisponível, tenta a lista conhecida.
+    if not ordered:
+        ordered = [model for model in preferred if model]
+    ordered = ordered[:7]
+
     body = json.dumps({
         "contents": [{"parts": parts}],
         "generationConfig": {"temperature": temperature, "responseMimeType": "application/json", "maxOutputTokens": max_tokens}
     }).encode("utf-8")
-    request = Request(url, data=body, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, method="POST")
-    try:
-        with urlopen(request, timeout=timeout) as response:
-            result = json.loads(response.read().decode("utf-8"))
-    except HTTPError as error:
-        try:
-            detail = json.loads(error.read().decode("utf-8")).get("error", {}).get("message", "")
-        except Exception:
-            detail = ""
-        print("Gemini API HTTP error:", error.code, detail[:500])
-        if error.code == 400:
-            raise RuntimeError("A solicitação enviada à IA foi recusada (erro 400). Verifique o modelo e o formato do áudio, se aplicável.")
-        if error.code == 401 or error.code == 403:
-            raise RuntimeError("A chave GEMINI_API_KEY foi recusada ou não tem permissão para usar o modelo.")
-        if error.code == 404:
-            raise RuntimeError("O modelo configurado em GEMINI_MODEL não foi encontrado.")
-        if error.code == 429:
-            raise RuntimeError("A IA atingiu o limite temporário de uso. Aguarde um minuto e tente novamente.")
-        if error.code >= 500:
-            raise RuntimeError("O serviço do Gemini está temporariamente indisponível. Tente novamente em instantes.")
-        raise RuntimeError("O Gemini recusou a correção (HTTP " + str(error.code) + ").")
-    except URLError as error:
-        print("Gemini API connection error:", repr(error))
-        raise RuntimeError("Não foi possível conectar ao serviço do Gemini. Verifique a conexão do servidor.")
-    candidates = result.get("candidates") or []
-    if not candidates:
-        feedback = result.get("promptFeedback", {})
-        raise RuntimeError("O Gemini não retornou uma resposta para corrigir esta atividade. " + str(feedback.get("blockReason", "")))
-    content = candidates[0].get("content") or {}
-    response_parts = content.get("parts") or []
-    raw = next((part.get("text") for part in response_parts if part.get("text")), "")
-    if not raw:
-        raise RuntimeError("O Gemini retornou uma resposta vazia.")
-    try:
-        parsed = json.loads(raw)
-    except json.JSONDecodeError as error:
-        print("Gemini returned invalid JSON:", raw[:500])
-        raise RuntimeError("A IA respondeu em um formato inesperado. Tente novamente.") from error
-    if not isinstance(parsed, dict):
-        raise ValueError("A IA retornou um conteúdo inválido.")
-    return parsed
 
+    failures = []
+    retryable_statuses = {404, 408, 429, 500, 502, 503, 504}
+    for model in ordered:
+        now = time.time()
+        if AI_MODEL_COOLDOWN.get(model, 0) > now:
+            continue
+        url = "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent"
+        request = Request(url, data=body, headers={"Content-Type": "application/json", "x-goog-api-key": api_key}, method="POST")
+        try:
+            with urlopen(request, timeout=min(timeout, 10)) as response:
+                result = json.loads(response.read().decode("utf-8"))
+            candidates = result.get("candidates") or []
+            if not candidates:
+                feedback = result.get("promptFeedback", {})
+                raise RuntimeError("O Gemini não retornou uma resposta. " + str(feedback.get("blockReason", "")))
+            content = candidates[0].get("content") or {}
+            response_parts = content.get("parts") or []
+            raw = next((part.get("text") for part in response_parts if part.get("text")), "")
+            if not raw:
+                raise RuntimeError("O Gemini retornou uma resposta vazia.")
+            parsed = json.loads(raw)
+            if not isinstance(parsed, dict):
+                raise ValueError("A IA retornou um conteúdo inválido.")
+            print("Gemini correction answered by model:", model)
+            return parsed
+        except HTTPError as error:
+            try:
+                detail = json.loads(error.read().decode("utf-8")).get("error", {}).get("message", "")
+            except Exception:
+                detail = ""
+            print("Gemini model failed:", model, "HTTP", error.code, detail[:300])
+            if error.code in (401, 403):
+                raise RuntimeError("A chave GEMINI_API_KEY foi recusada ou não tem permissão para usar a API Gemini.")
+            if error.code not in retryable_statuses:
+                raise RuntimeError("A solicitação enviada à IA foi recusada (HTTP " + str(error.code) + "). Verifique os dados da atividade.")
+            AI_MODEL_COOLDOWN[model] = time.time() + (60 if error.code == 429 else 30)
+            failures.append(model + ": HTTP " + str(error.code))
+        except (URLError, TimeoutError, json.JSONDecodeError, RuntimeError, ValueError) as error:
+            print("Gemini model unavailable:", model, repr(error))
+            AI_MODEL_COOLDOWN[model] = time.time() + 30
+            failures.append(model + ": " + str(error)[:160])
+
+    raise RuntimeError(
+        "Não foi possível obter resposta dos modelos Gemini disponíveis. "
+        "O sistema tentou automaticamente até 7 modelos. Aguarde um pouco e tente novamente."
+    )
 
 def grade_custom_activity_with_gemini(game_type, source, student_answer, audio=None):
     rules = {
