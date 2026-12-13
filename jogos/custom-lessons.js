@@ -62,14 +62,21 @@
     const track = document.querySelector('.activity-progress-track');
     if (track) track.setAttribute('aria-valuenow', String(progress.percent));
   }
-  function recordActivityItem(lessonId, gameType, itemIndex, correct) {
+  function recordActivityItem(lessonId, gameType, itemIndex, correct, answer = '') {
     const lesson = lessons.find(item => String(item.id) === String(lessonId));
     if (!lesson) return;
     lesson.gameProgress = lesson.gameProgress || [];
-    const exists = lesson.gameProgress.some(item =>
-      item.game_type === gameType && Number(item.item_index) === Number(itemIndex)
+    const existing = lesson.gameProgress.find(item =>
+      item.game_type === gameType && Number(item.item_index) === Number(itemIndex) && item.correct
     );
-    if (!exists) lesson.gameProgress.push({ game_type: gameType, item_index: Number(itemIndex), correct: Boolean(correct) });
+    if (correct) {
+      if (existing) {
+        existing.answer = answer;
+        existing.correct = true;
+      } else {
+        lesson.gameProgress.push({ game_type: gameType, item_index: Number(itemIndex), answer, correct: true });
+      }
+    }
     renderActivityProgress();
   }
   const updateStats = stats => {
@@ -227,7 +234,7 @@
           if(input && grade.correct) input.disabled=true;
           if(input && !grade.correct) input.value='';
           updateStats(result.stats);
-          if(grade.correct) recordActivityItem(lessonId,type,index,true);
+          if(grade.correct) recordActivityItem(lessonId,type,index,true,value);
           completed++;
         }catch(error){
           failed=true;
