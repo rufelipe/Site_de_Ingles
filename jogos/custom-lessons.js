@@ -342,28 +342,38 @@
     panel.querySelectorAll('[data-check-board]').forEach(btn=>btn.addEventListener('click',async()=>{const card=btn.closest('.custom-game-card'),board=wordSearchBoards.get(btn.dataset.lesson),value=board.selected.map(v=>board.grid[Math.floor(v/15)][v%15]).join(''),reverse=value.split('').reverse().join(''),index=board.words.findIndex((word,i)=>(word===value||word===reverse)&&!board.found.includes(i)),correct=index>=0,feedback=card.querySelector('.custom-feedback');feedback.textContent=correct?'Word found: '+board.words[index]:'That sequence is not a word. Try again.';feedback.className='custom-feedback '+(correct?'is-correct':'is-wrong');if(correct){board.found.push(index);card.querySelector('[data-hint="'+index+'"]').classList.add('found');}try{const saved=await api('../api/games/custom-attempt',{method:'POST',body:JSON.stringify({lessonId:btn.dataset.lesson,gameType:'word_search',itemIndex:index>=0?index:0,answer:value,correct})});updateStats(saved.stats);}catch(e){console.warn(e);}board.selected=[];card.querySelectorAll('.custom-word-cell').forEach(c=>c.classList.remove('selected'));card.querySelector('[data-selection]').textContent='Selection: —';}));
   }
   const loadingScreen = document.getElementById('activity-loading-screen');
-  function finishLoading(){ if(loadingScreen){ loadingScreen.classList.add('is-hidden'); loadingScreen.setAttribute('aria-hidden','true'); } }
+  const loadingVideo = document.getElementById('loading-animation-video');
+  function finishLoading(){
+    if (loadingVideo) {
+      loadingVideo.pause();
+      loadingVideo.removeAttribute('src');
+      loadingVideo.load();
+    }
+    if(loadingScreen){ loadingScreen.classList.add('is-hidden'); loadingScreen.setAttribute('aria-hidden','true'); }
+  }
   async function init(){
     try{
-      const [data, animationData] = await Promise.all([
-        api('../api/games/content'),
-        api('../api/loading-animations/active').catch(() => ({ animation: null }))
-      ]);
+      const animationPromise = api('../api/loading-animations/active')
+        .then((animationData) => {
+          const animationImage = document.getElementById('loading-animation-image');
+          const animationVideo = document.getElementById('loading-animation-video');
+          const animationPlaceholder = document.getElementById('loading-animation-placeholder');
+          if (animationData.animation?.data) {
+            if (String(animationData.animation.type || '').startsWith('video/') && animationVideo) {
+              animationVideo.src = animationData.animation.data;
+              animationVideo.hidden = false;
+              animationVideo.play().catch(() => {});
+            } else if (animationImage) {
+              animationImage.src = animationData.animation.data;
+              animationImage.hidden = false;
+            }
+            if (animationPlaceholder) animationPlaceholder.hidden = true;
+          }
+        })
+        .catch(() => {});
+      const data = await api('../api/games/content');
+      await animationPromise;
       lessons=data.lessons||[];
-      const animationImage = document.getElementById('loading-animation-image');
-      const animationVideo = document.getElementById('loading-animation-video');
-      const animationPlaceholder = document.getElementById('loading-animation-placeholder');
-      if (animationData.animation?.data) {
-        if (String(animationData.animation.type || '').startsWith('video/') && animationVideo) {
-          animationVideo.src = animationData.animation.data;
-          animationVideo.hidden = false;
-          animationVideo.play().catch(() => {});
-        } else if (animationImage) {
-          animationImage.src = animationData.animation.data;
-          animationImage.hidden = false;
-        }
-        if (animationPlaceholder) animationPlaceholder.hidden = true;
-      }
       render();
       finishLoading();
     }catch(error){
