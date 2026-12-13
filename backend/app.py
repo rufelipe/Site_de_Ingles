@@ -968,7 +968,13 @@ class AppHandler(BaseHTTPRequestHandler):
                     lesson_id = uuid.uuid4().hex
                     db.execute("""INSERT INTO lesson_library(id,lesson_number,title,created_by)
                         VALUES(%s,%s,%s,%s)""", (lesson_id, number, title, staff["id"]))
-                    db.execute("""INSERT INTO lesson_            if len(parts) == 3 and parts[1] == "lesson-library" and method == "PUT":
+                    db.execute("""INSERT INTO lesson_library_attachments(id,library_lesson_id,name,mime_type,size,content)
+                        VALUES(%s,%s,%s,%s,%s,%s)""",
+                        (uuid.uuid4().hex, lesson_id, filename, mime, len(binary), binary))
+                    created.append(lesson_id)
+                return self.send_json(201, {"created": created})
+
+            if len(parts) == 3 and parts[1] == "lesson-library" and method == "PUT":
                 staff = self.require_staff(db, user)
                 if not staff:
                     return
@@ -985,8 +991,8 @@ class AppHandler(BaseHTTPRequestHandler):
                     binary = base64.b64decode(encoded, validate=True)
                 except Exception:
                     return self.send_json(400, {"error": "A imagem está inválida."})
-                valid_png = mime == "image/png" and binary.startswith(b"\x89PNG\r\n\x1a\n")
-                valid_jpeg = mime == "image/jpeg" and binary.startswith(b"\xff\xd8\xff")
+                valid_png = mime == "image/png" and binary.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+                valid_jpeg = mime == "image/jpeg" and binary.startswith(b"\\xff\\xd8\\xff")
                 if len(binary) > 18 * 1024 * 1024 or not (valid_png or valid_jpeg):
                     return self.send_json(400, {"error": "A imagem deve ser PNG ou JPG válida e ter no máximo 18 MB."})
                 db.execute("DELETE FROM lesson_library_attachments WHERE library_lesson_id=%s", (library_id,))
