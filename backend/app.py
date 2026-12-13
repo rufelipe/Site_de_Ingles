@@ -1609,7 +1609,15 @@ class AppHandler(BaseHTTPRequestHandler):
                 if "completed" in data:
                     db.execute("UPDATE lessons SET completed=%s WHERE id=%s", (int(bool(data["completed"])), lesson_id))
                 if "gamesReleased" in data:
-                    db.execute("UPDATE lessons SET games_released=%s WHERE id=%s", (int(bool(data["gamesReleased"])), lesson_id))
+                    release_games = bool(data["gamesReleased"])
+                    if release_games:
+                        # Cada aluno mantém jogos liberados somente para a lição
+                        # mais recentemente liberada. As lições continuam liberadas.
+                        db.execute(
+                            "UPDATE lessons SET games_released=0 WHERE student_id=%s AND id<>%s AND games_released=1",
+                            (lesson["student_id"], lesson_id)
+                        )
+                    db.execute("UPDATE lessons SET games_released=%s WHERE id=%s", (int(release_games), lesson_id))
                 if "lessonReleased" in data:
                     db.execute("UPDATE lessons SET lesson_released=%s WHERE id=%s", (int(bool(data["lessonReleased"])), lesson_id))
                 editable = ("title", "description", "level", "releaseDay", "lessonNumber")
