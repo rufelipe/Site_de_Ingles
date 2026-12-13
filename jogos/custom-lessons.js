@@ -351,10 +351,17 @@
       ]);
       lessons=data.lessons||[];
       const animationImage = document.getElementById('loading-animation-image');
+      const animationVideo = document.getElementById('loading-animation-video');
       const animationPlaceholder = document.getElementById('loading-animation-placeholder');
-      if (animationData.animation?.data && animationImage) {
-        animationImage.src = animationData.animation.data;
-        animationImage.hidden = false;
+      if (animationData.animation?.data) {
+        if (String(animationData.animation.type || '').startsWith('video/') && animationVideo) {
+          animationVideo.src = animationData.animation.data;
+          animationVideo.hidden = false;
+          animationVideo.play().catch(() => {});
+        } else if (animationImage) {
+          animationImage.src = animationData.animation.data;
+          animationImage.hidden = false;
+        }
         if (animationPlaceholder) animationPlaceholder.hidden = true;
       }
       render();
