@@ -269,7 +269,7 @@
     });
   }
 
-  function renderPdfLessonFields(event) {
+  function renderImageLessonFields(event) {
     const files = [...(event?.target?.files || [])];
     const root = $('#lesson-image-rows', portal);
     if (!root) return;
@@ -304,7 +304,7 @@
       if (duplicates.length && !confirm('Atenção: foram encontrados números ou nomes repetidos.\n\n' + [...new Set(duplicates)].join('\n') + '\n\nDeseja salvar mesmo assim?')) return;
       await schoolApi('/api/lesson-library', { method: 'POST', body: { lessons: entries } });
       form.reset();
-      $('#lesson-pdf-rows', portal).innerHTML = '';
+      $('#lesson-image-rows', portal).innerHTML = '';
       await refresh();
       alert(entries.length + ' lição(ões) adicionada(s) à biblioteca.');
     } catch (error) { alert(error.message); }
@@ -314,7 +314,7 @@
     if (!file) return;
     try {
       if (!/\\.(png|jpe?g)$/i.test(file.name) || !['image/png','image/jpeg'].includes(file.type)) throw new Error('Selecione uma imagem PNG ou JPG.');
-      if (file.size > 18 * 1024 * 1024) throw new Error('O imagem deve ter no máximo 18 MB.');
+      if (file.size > 18 * 1024 * 1024) throw new Error('A imagem deve ter no máximo 18 MB.');
       if (!confirm('Substituir a imagem? Número, nome, jogos e atribuições serão mantidos.')) return;
       await schoolApi('/api/lesson-library/' + encodeURIComponent(id), { method: 'PUT', body: { image: { name: file.name, type: file.type, data: await readFileData(file) } } });
       await refresh();
