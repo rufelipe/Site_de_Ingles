@@ -1508,7 +1508,7 @@ class AppHandler(BaseHTTPRequestHandler):
                         if item["games_released"]:
                             item["games"] = games_by_library.get(item.get("library_lesson_id"), {})
                 if lesson_ids:
-                    progress_rows = db.execute("SELECT lesson_id,game_type,item_index,correct FROM lesson_game_progress WHERE lesson_id = ANY(%s) AND user_id=%s", (lesson_ids, user["id"])).fetchall()
+                    progress_rows = db.execute("SELECT lesson_id,game_type,item_index,answer,correct FROM lesson_game_progress WHERE lesson_id = ANY(%s) AND user_id=%s", (lesson_ids, user["id"])).fetchall()
                     progress_by_lesson = {}
                     for row in progress_rows:
                         progress_by_lesson.setdefault(row["lesson_id"], []).append({key: row[key] for key in ("game_type", "item_index", "correct")})
