@@ -27,16 +27,15 @@
   async function loadData() {
     const requests = [
       schoolApi('/api/users'), schoolApi('/api/lessons'),
-      schoolApi('/api/lesson-library'), schoolApi('/api/loading-animations')
+      schoolApi('/api/lesson-library')
     ];
     if (isAdmin()) requests.push(schoolApi('/api/feedback'));
     const results = await Promise.all(requests);
-    const [userData, lessonData, libraryData, animationData] = results;
+    const [userData, lessonData, libraryData] = results;
     users = userData.users || [];
     lessons = lessonData.lessons || [];
     lessonHistory = lessonData.history || [];
     libraryLessons = libraryData.lessons || [];
-    loadingAnimations = animationData.animations || [];
     if (isAdmin()) feedback = results[4]?.feedback || [];
   }
 
@@ -78,12 +77,12 @@
     portal.querySelectorAll('[data-action="remove-games-release"]').forEach((button) => button.addEventListener('click', () => toggleGamesRelease(button.dataset.id, false)));
     $('[data-action="create-teacher"]', portal)?.addEventListener('submit', createTeacher);
     portal.querySelectorAll('[data-action="library-upload"]').forEach((form) => form.addEventListener('submit', saveLibraryLessons));
-    $('[data-action="pdf-files"]', portal)?.addEventListener('change', renderPdfLessonFields);
+    $('[data-action="image-files"]', portal)?.addEventListener('change', renderImageLessonFields);
     portal.querySelectorAll('[data-action="assign-library-lesson"]').forEach((form) => form.addEventListener('submit', assignLibraryLesson));
     portal.querySelectorAll('[data-action="toggle-lesson-release"]').forEach((input) => input.addEventListener('change', () => toggleLessonRelease(input.dataset.id, input.checked)));
     portal.querySelectorAll('[data-action="delete-library-lesson"]').forEach((button) => button.addEventListener('click', () => deleteLibraryLesson(button.dataset.id, button.dataset.title)));
-    portal.querySelectorAll('[data-action="replace-library-pdf"]').forEach((button) => button.addEventListener('click', () => portal.querySelector('[data-action="library-replacement-file"][data-id="' + button.dataset.id + '"]')?.click()));
-    portal.querySelectorAll('[data-action="library-replacement-file"]').forEach((input) => input.addEventListener('change', () => replaceLibraryPdf(input.dataset.id, input.files?.[0])));
+    portal.querySelectorAll('[data-action="replace-library-image"]').forEach((button) => button.addEventListener('click', () => portal.querySelector('[data-action="library-replacement-image"][data-id="' + button.dataset.id + '"]')?.click()));
+    portal.querySelectorAll('[data-action="library-replacement-image"]').forEach((input) => input.addEventListener('change', () => replaceLibraryImage(input.dataset.id, input.files?.[0])));
     portal.querySelectorAll('[data-action="delete-user"]').forEach((button) => button.addEventListener('click', () => deleteUser(button.dataset.id)));
     portal.querySelectorAll('[data-action="edit-password"]').forEach((button) => button.addEventListener('click', () => editPassword(button.dataset.id)));
     portal.querySelectorAll('[data-toggle-password]').forEach((button) => button.addEventListener('click', () => {
@@ -119,9 +118,7 @@
     $('[data-action="open-student"]', portal)?.addEventListener('change', async (event) => { selectedStudent = event.target.value; selectedProgress = selectedStudent ? ((await schoolApi(`/api/progress?userId=${encodeURIComponent(selectedStudent)}`)).progress || []) : []; render(); });
     portal.querySelectorAll('[data-action="permissions"]').forEach((form) => form.addEventListener('submit', savePermissions));
     $('[data-action="save-profile"]', portal)?.addEventListener('submit', saveProfile);
-    $('[data-action="upload-loading-animation"]', portal)?.addEventListener('submit', saveLoadingAnimation);
-    portal.querySelectorAll('[data-action="activate-animation"]').forEach((button) => button.addEventListener('click', () => activateLoadingAnimation(button.dataset.id)));
-    portal.querySelectorAll('[data-action="delete-animation"]').forEach((button) => button.addEventListener('click', () => deleteLoadingAnimation(button.dataset.id)));
+    $('[data-action="upload-loading-animation"]', portal)?.addEventListener('change', saveLoadingAnimation);
     if (tab === 'games' && selectedGamesLesson) loadGamesEditor(selectedGamesLesson);
 
   }
@@ -153,7 +150,7 @@
         </div>
       </div>`;
     }
-    if (tab === 'lessons') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">BIBLIOTECA DE CONTEÚDO</p><h1 class="teacher-heading">Lições</h1><p class="teacher-muted">Cadastre PDFs na biblioteca. A atribuição aos alunos acontece na aba Alunos.</p></div></div>${can('lessons') ? `<article class="teacher-card"><h2>Adicionar lições em lote</h2><p class="teacher-muted">Selecione um ou vários PDFs. Para cada arquivo, informe manualmente o número e o nome da lição.</p><form class="teacher-form" data-action="library-upload"><label class="teacher-field teacher-field-full">Arquivos PDF<input data-action="pdf-files" name="pdfFiles" type="file" accept="application/pdf,.pdf" multiple required><small>Somente PDF. Máximo de 18 MB por arquivo e 30 lições por envio.</small></label><div class="teacher-pdf-rows teacher-field-full" id="lesson-pdf-rows"></div><div class="teacher-save-bottom"><button class="teacher-button" type="submit">Salvar lições</button></div></form></article>` : ''}<article class="teacher-card"><h2>Biblioteca de lições (${libraryLessons.length})</h2><div class="teacher-library-scroll" role="list" aria-label="Lições cadastradas">${libraryLessons.length ? libraryLessons.map((lesson) => '<div class="teacher-library-row" role="listitem"><strong>Lição ' + Number(lesson.lesson_number) + ' - ' + esc(lesson.title) + '</strong>' + (can('lessons') ? '<div class="teacher-library-actions"><input class="teacher-library-file-input" type="file" accept="application/pdf,.pdf" data-action="library-replacement-file" data-id="' + esc(lesson.id) + '" aria-label="Selecionar novo PDF"><button type="button" class="teacher-icon-button" data-action="replace-library-pdf" data-id="' + esc(lesson.id) + '" title="Editar PDF" aria-label="Editar PDF">✎</button><button type="button" class="teacher-icon-button delete" data-action="delete-library-lesson" data-id="' + esc(lesson.id) + '" data-title="' + esc(lesson.title) + '" title="Excluir lição" aria-label="Excluir lição">♲</button></div>' : '') + '</div>').join('') : '<p class="teacher-empty">Nenhuma lição cadastrada.</p>'}</div></article>`;;
+    if (tab === 'lessons') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">BIBLIOTECA DE CONTEÚDO</p><h1 class="teacher-heading">Lições</h1><p class="teacher-muted">Cadastre PDFs na biblioteca. A atribuição aos alunos acontece na aba Alunos.</p></div></div>${can('lessons') ? `<article class="teacher-card"><h2>Adicionar lições em lote</h2><p class="teacher-muted">Selecione uma ou várias imagens PNG/JPG. Para cada arquivo, informe manualmente o número e o nome da lição.</p><form class="teacher-form" data-action="library-upload"><label class="teacher-field teacher-field-full">Imagens PNG ou JPG<input data-action="pdf-files" name="imageFiles" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" multiple required><small>Somente PNG ou JPG. Máximo de 18 MB por imagem e 30 lições por envio.</small></label><div class="teacher-pdf-rows teacher-field-full" id="lesson-image-rows"></div><div class="teacher-save-bottom"><button class="teacher-button" type="submit">Salvar lições</button></div></form></article>` : ''}<article class="teacher-card"><h2>Biblioteca de lições (${libraryLessons.length})</h2><div class="teacher-library-scroll" role="list" aria-label="Lições cadastradas">${libraryLessons.length ? libraryLessons.map((lesson) => '<div class="teacher-library-row" role="listitem"><strong>Lição ' + Number(lesson.lesson_number) + ' - ' + esc(lesson.title) + '</strong>' + (can('lessons') ? '<div class="teacher-library-actions"><input class="teacher-library-file-input" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" data-action="library-replacement-file" data-id="' + esc(lesson.id) + '" aria-label="Selecionar novo PDF"><button type="button" class="teacher-icon-button" data-action="replace-library-pdf" data-id="' + esc(lesson.id) + '" title="Editar imagem" aria-label="Editar imagem">✎</button><button type="button" class="teacher-icon-button delete" data-action="delete-library-lesson" data-id="' + esc(lesson.id) + '" data-title="' + esc(lesson.title) + '" title="Excluir lição" aria-label="Excluir lição">♲</button></div>' : '') + '</div>').join('') : '<p class="teacher-empty">Nenhuma lição cadastrada.</p>'}</div></article>`;;
     if (tab === 'games') {
       const selectedLesson = libraryLessons.find((lesson) => lesson.id === selectedGamesLesson);
       return `<div class="teacher-page-intro"><div><p class="teacher-kicker">ATIVIDADES POR LIÇÃO</p><h1 class="teacher-heading">Jogos</h1><p class="teacher-muted">Selecione uma lição da biblioteca e cadastre manualmente as atividades dela. Salvar aqui não libera os jogos para os alunos.</p></div></div>
@@ -168,9 +165,8 @@
       <label data-game-panel="crossword" class="teacher-field teacher-game-panel" hidden>Palavras cruzadas — de 3 a 20 palavras<textarea name="gameCrossword" rows="8" placeholder="APPLE - A round fruit that can be red or green&#10;HOUSE - A place where people live&#10;WATER - Something we drink every day"></textarea><small>Uma palavra por linha, no formato: PALAVRA - DICA. Cadastre de 3 a 20 palavras e escreva a dica manualmente em inglês.</small></label>
       </div></div><div class="teacher-save-bottom"><button class="teacher-button teacher-game-save-button" type="submit"><span aria-hidden="true">✓</span> Salvar</button></div></form></article>` : '<p class="teacher-empty">Cadastre uma lição na aba Lições para começar a preparar os jogos.</p>'}`;
     }
-    if (tab === 'animation') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PERSONALIZAÇÃO DA EXPERIÊNCIA</p><h1 class="teacher-heading">Animação</h1><p class="teacher-muted">Envie GIFs ou vídeos curtos e escolha qual aparecerá enquanto os alunos aguardam o carregamento das atividades.</p></div></div>
-      <article class="teacher-card"><h2>Adicionar animação</h2><form class="teacher-form" data-action="upload-loading-animation"><label class="teacher-field">Nome da animação<input name="name" required maxlength="120" placeholder="Ex.: Natal"></label><label class="teacher-field">Arquivo GIF ou vídeo<input name="file" type="file" accept="image/gif,.gif,video/mp4,.mp4,video/webm,.webm" required><small>GIF de até 5 MB ou vídeo MP4/WebM de até 15 MB e 20 segundos.</small></label><button class="teacher-button" type="submit">Enviar animação</button></form></article>
-      <article class="teacher-card"><h2>Biblioteca de animações</h2>${loadingAnimations.length ? loadingAnimations.map((item) => `<div class="teacher-animation-row"><div><strong>${esc(item.name)}</strong><small>${String(item.mime_type || '').startsWith('video/') ? 'Vídeo' : 'GIF'} · ${(Number(item.size)||0)/1024/1024 < 1 ? Math.max(1,Math.round((Number(item.size)||0)/1024)) + ' KB' : ((Number(item.size)||0)/1024/1024).toFixed(1) + ' MB'}</small></div><div class="teacher-inline-actions">${item.is_active ? '<span class="teacher-animation-active">Em uso</span>' : `<button class="teacher-button secondary" type="button" data-action="activate-animation" data-id="${esc(item.id)}">Usar esta</button>`}<button class="teacher-button danger" type="button" data-action="delete-animation" data-id="${esc(item.id)}">Excluir</button></div></div>`).join('') : '<p class="teacher-empty">Nenhuma animação cadastrada ainda.</p>'}</article>`;
+    if (tab === 'animation') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PERSONALIZAÇÃO DA EXPERIÊNCIA</p><h1 class="teacher-heading">Animação</h1><p class="teacher-muted">Escolha um GIF ou vídeo curto. Ele será aplicado automaticamente à tela de carregamento dos alunos.</p></div></div>
+      <article class="teacher-card"><h2>Escolher animação de carregamento</h2><label class="teacher-field">Arquivo GIF ou vídeo<input data-action="upload-loading-animation" type="file" accept="image/gif,.gif,video/mp4,.mp4,video/webm,.webm"><small>GIF de até 5 MB ou vídeo MP4/WebM de até 15 MB e 20 segundos. Ao selecionar, ele já será aplicado, sem biblioteca e sem salvar no banco de dados.</small></label><p class="teacher-muted">A animação fica ativa na memória do servidor até uma reinicialização ou novo deploy do Render.</p></article>`;
     if (tab === 'reports') {
       const studentLessons = lessons.filter((lesson) => lesson.student_id === selectedStudent);
       const completed = studentLessons.filter((lesson) => lesson.completed).length;
@@ -275,7 +271,7 @@
 
   function renderPdfLessonFields(event) {
     const files = [...(event?.target?.files || [])];
-    const root = $('#lesson-pdf-rows', portal);
+    const root = $('#lesson-image-rows', portal);
     if (!root) return;
     root.innerHTML = files.map((file, index) => `<div class="teacher-pdf-row" data-pdf-row="${index}"><strong>${esc(file.name)}</strong><label class="teacher-field">Número da lição<input type="number" name="lessonNumber_${index}" min="1" max="999" required></label><label class="teacher-field">Nome da lição<input type="text" name="lessonTitle_${index}" maxlength="160" required placeholder="Ex.: Verbo To Be"></label></div>`).join('');
   }
@@ -283,20 +279,20 @@
   async function saveLibraryLessons(event) {
     event.preventDefault();
     const form = event.currentTarget;
-    const files = [...form.elements.pdfFiles.files];
-    if (!files.length) return alert('Selecione pelo menos um PDF.');
+    const files = [...form.elements.imageFiles.files];
+    if (!files.length) return alert('Selecione pelo menos uma imagem PNG ou JPG.');
     if (files.length > 30) return alert('É possível cadastrar no máximo 30 lições por envio.');
-    if (files.reduce((sum, file) => sum + file.size, 0) > 38 * 1024 * 1024) return alert('O tamanho total dos PDFs deste envio deve ser de até 38 MB.');
+    if (files.reduce((sum, file) => sum + file.size, 0) > 38 * 1024 * 1024) return alert('O tamanho total das imagens deste envio deve ser de até 38 MB.');
     const entries = [];
     try {
       for (let index = 0; index < files.length; index++) {
         const file = files[index];
         const number = Number(form.elements['lessonNumber_' + index]?.value);
         const title = String(form.elements['lessonTitle_' + index]?.value || '').trim();
-        if (!file.name.toLowerCase().endsWith('.pdf') || file.type && file.type !== 'application/pdf') throw new Error('Envie somente arquivos PDF.');
+        if (!/\\.(png|jpe?g)$/i.test(file.name) || !['image/png','image/jpeg'].includes(file.type)) throw new Error('Envie somente imagens PNG ou JPG.');
         if (!number || number < 1 || number > 999 || !title) throw new Error('Informe o número e o nome de cada lição.');
         if (file.size > 18 * 1024 * 1024) throw new Error(file.name + ' ultrapassa o limite de 18 MB.');
-        entries.push({ lessonNumber: number, title, pdf: { name: file.name, type: file.type || 'application/pdf', data: await readFileData(file) } });
+        entries.push({ lessonNumber: number, title, image: { name: file.name, type: file.type, data: await readFileData(file) } });
       }
       const duplicates = [];
       entries.forEach((entry, index) => {
@@ -317,12 +313,12 @@
   async function replaceLibraryPdf(id, file) {
     if (!file) return;
     try {
-      if (!file.name.toLowerCase().endsWith('.pdf') || (file.type && file.type !== 'application/pdf')) throw new Error('Selecione um arquivo PDF.');
+      if (!/\\.(png|jpe?g)$/i.test(file.name) || !['image/png','image/jpeg'].includes(file.type)) throw new Error('Selecione uma imagem PNG ou JPG.');
       if (file.size > 18 * 1024 * 1024) throw new Error('O PDF deve ter no máximo 18 MB.');
-      if (!confirm('Substituir o PDF? Número, nome, jogos e atribuições serão mantidos.')) return;
-      await schoolApi('/api/lesson-library/' + encodeURIComponent(id), { method: 'PUT', body: { pdf: { name: file.name, type: file.type || 'application/pdf', data: await readFileData(file) } } });
+      if (!confirm('Substituir a imagem? Número, nome, jogos e atribuições serão mantidos.')) return;
+      await schoolApi('/api/lesson-library/' + encodeURIComponent(id), { method: 'PUT', body: { image: { name: file.name, type: file.type, data: await readFileData(file) } } });
       await refresh();
-      alert('PDF substituído com sucesso.');
+      alert('Imagem substituída com sucesso.');
     } catch (error) { alert(error.message); }
   }
 
@@ -514,17 +510,15 @@
     } catch (error) { alert(error.message); }
   }
   async function saveLoadingAnimation(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const file = form.elements.file.files?.[0];
-    if (!file) { alert('Selecione um GIF ou vídeo.'); return; }
+    const file = event.target.files?.[0];
+    if (!file) return;
     const extension = file.name.split('.').pop().toLowerCase();
     const mime = file.type || ({ gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm' }[extension] || '');
     const isGif = mime === 'image/gif' && extension === 'gif';
     const isVideo = ['video/mp4', 'video/webm'].includes(mime) && ['mp4', 'webm'].includes(extension);
-    if (!isGif && !isVideo) { alert('Formato não aceito. Envie GIF, MP4 ou WebM.'); return; }
+    if (!isGif && !isVideo) { alert('Formato não aceito. Envie GIF, MP4 ou WebM.'); event.target.value = ''; return; }
     const maxBytes = isGif ? 5 * 1024 * 1024 : 15 * 1024 * 1024;
-    if (file.size > maxBytes) { alert(isGif ? 'O GIF deve ter até 5 MB.' : 'O vídeo deve ter até 15 MB.'); return; }
+    if (file.size > maxBytes) { alert(isGif ? 'O GIF deve ter até 5 MB.' : 'O vídeo deve ter até 15 MB.'); event.target.value = ''; return; }
     try {
       if (isVideo) {
         const duration = await new Promise((resolve, reject) => {
@@ -535,9 +529,7 @@
           probe.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Não foi possível validar o vídeo.')); };
           probe.src = url;
         });
-        if (!Number.isFinite(duration) || duration <= 0 || duration > 20) {
-          alert('O vídeo precisa ter no máximo 20 segundos.'); return;
-        }
+        if (!Number.isFinite(duration) || duration <= 0 || duration > 20) throw new Error('O vídeo precisa ter no máximo 20 segundos.');
       }
       const data = await new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -545,23 +537,12 @@
         reader.onerror = () => reject(new Error('Não foi possível ler o arquivo.'));
         reader.readAsDataURL(file);
       });
-      const saved = await schoolApi('/api/loading-animations', { method: 'POST', body: { name: form.elements.name.value.trim(), type: mime, data } });
-      if (!saved?.id) throw new Error('A animação foi enviada, mas não recebemos a confirmação para ativá-la.');
-      await schoolApi('/api/loading-animations/' + encodeURIComponent(saved.id), { method: 'PATCH', body: {} });
-      tab = 'animation';
-      await refresh();
-      alert('Animação salva e ativada. Ela será exibida durante o carregamento dos jogos.');
+      await schoolApi('/api/loading-animations', { method: 'POST', body: { name: file.name, type: mime, data } });
+      alert('Animação aplicada! Ela aparecerá durante o carregamento dos jogos.');
     } catch (error) { alert(error.message); }
+    finally { event.target.value = ''; }
   }
-  async function activateLoadingAnimation(id) {
-    try { await schoolApi('/api/loading-animations/' + encodeURIComponent(id), { method: 'PATCH', body: {} }); tab = 'animation'; await refresh(); }
-    catch (error) { alert(error.message); }
-  }
-  async function deleteLoadingAnimation(id) {
-    if (!confirm('Excluir este GIF da biblioteca?')) return;
-    try { await schoolApi('/api/loading-animations/' + encodeURIComponent(id), { method: 'DELETE' }); tab = 'animation'; await refresh(); }
-    catch (error) { alert(error.message); }
-  }
+
 
   async function logout() {
     try { await schoolApi('/api/auth/logout', { method: 'POST', body: {} }); } catch { /* Clear the visible session even if the network is unavailable. */ }
