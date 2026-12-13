@@ -44,7 +44,7 @@
         if (!count) return;
         total += 1;
         const finished = new Set((lesson.gameProgress || [])
-          .filter(item => item.game_type === gameType)
+          .filter(item => item.game_type === gameType && item.correct)
           .map(item => Number(item.item_index)));
         if (Array.from({length: count}, (_, index) => index).every(index => finished.has(index))) completed += 1;
       });
@@ -151,7 +151,7 @@
       if(type==='translate' && item.grading==='ai_translation')return `<div class="custom-task"><p><b>${i+1}.</b> ${esc(item.prompt)}</p><input class="custom-answer" placeholder="Digite a tradução em português" autocomplete="off"><div class="custom-feedback" aria-live="polite"></div></div>`;
       if(type==='create_sentence' && Array.isArray(item.words))return `<div class="custom-task"><p><b>${i+1}.</b> Crie uma frase em inglês usando todas estas palavras:</p><div class="custom-chips">${(item.words||[]).map(word=>'<span>'+esc(word)+'</span>').join(' ')}</div><input class="custom-answer" placeholder="Escreva sua frase em inglês" autocomplete="off"><div class="custom-feedback" aria-live="polite"></div></div>`;
       if(type==='create_sentence')return `<div class="custom-task"><p><b>${i+1}.</b> ${esc(item.prompt||'Create a sentence')}</p><input class="custom-answer" placeholder="Your answer"><button data-check-text data-lesson="${lesson.id}" data-type="create_sentence" data-index="${i}" data-answer="${esc(item.answer||'')}" type="button">Check</button><small class="custom-feedback"></small></div>`;
-      if(type==='unscramble'){const words=String(item.sentence).split(/\s+/),shuffled=words.slice().sort(()=>Math.random()-.5);if(shuffled.join(' ')===words.join(' '))shuffled.reverse();return `<div class="custom-task custom-task-unscramble"><b class="custom-task-number">${i+1}.</b><div class="custom-chips">${shuffled.map(w=>'<button type="button" class="word-chip" data-unscramble-word>'+esc(w)+'</button>').join(' ')}</div><input class="custom-answer" placeholder="Sua frase em inglês" autocomplete="off"><button class="custom-unscramble-submit" data-ai-check data-game-type="unscramble" data-lesson="${lesson.id}" data-index="${i}" type="button">Corrigir</button><div class="custom-feedback" aria-live="polite"></div></div>`;}
+      if(type==='unscramble'){const words=String(item.sentence).split(/\s+/),shuffled=words.slice().sort(()=>Math.random()-.5);if(shuffled.join(' ')===words.join(' '))shuffled.reverse();const saved=(lesson.gameProgress||[]).filter(p=>p.game_type==='unscramble'&&Number(p.item_index)===i&&p.correct).slice(-1)[0];return `<div class="custom-task custom-task-unscramble"><b class="custom-task-number">${i+1}.</b><div class="custom-chips">${shuffled.map(w=>'<button type="button" class="word-chip" data-unscramble-word>'+esc(w)+'</button>').join(' ')}</div><input class="custom-answer" placeholder="Sua frase em inglês" autocomplete="off" value="${esc(saved?.answer||'')}" ${saved?'disabled':''}><div class="custom-feedback" aria-live="polite">${saved?'<strong>Resposta correta salva!</strong>':''}</div></div>`;}
       if(type==='match_words')return `<div class="custom-task"><p>${i+1}. ${esc(item.word)}</p><select class="custom-answer"><option value="">Choose the translation</option>${items.map(v=>`<option value="${esc(v.meaning)}">${esc(v.meaning)}</option>`).join('')}</select><button data-check-text data-lesson="${lesson.id}" data-type="${type}" data-index="${i}" data-answer="${esc(item.meaning)}" type="button">Check</button><small class="custom-feedback"></small></div>`;
       if(type==='grammar_quiz' && Array.isArray(item.choices))return `<div class="custom-task"><p><b>${i+1}.</b> ${esc(item.prompt)}</p><select class="custom-answer"><option value="">Choose an answer</option>${item.choices.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join('')}</select><button data-check-text data-lesson="${lesson.id}" data-type="grammar_quiz" data-index="${i}" data-answer="${esc(item.answer)}" type="button">Check</button><small class="custom-feedback"></small></div>`;
       if(type==='grammar_quiz')return `<div class="custom-task"><p><b>${i+1}.</b> ${esc(item.prompt)}</p><input class="custom-answer" placeholder="Complete a frase em inglês" autocomplete="off"><div class="custom-feedback" aria-live="polite"></div></div>`;
@@ -209,6 +209,7 @@
       let completed=0,failed=false;
       for(let index=0;index<tasks.length;index++){
         const task=tasks[index],input=task.querySelector('.custom-answer'),feedback=task.querySelector('.custom-feedback');
+        if(input?.disabled) { completed++; continue; }
         const value=input?.value?.trim()||'';
         if(!value){
           if(feedback){feedback.textContent='Responda esta questão antes de corrigir.';feedback.className='custom-feedback is-wrong';}
@@ -223,16 +224,19 @@
           const correctAnswer=type==='translate'?grade.correctedTranslation:grade.correctedAnswer;
           const details='<strong>'+esc(grade.status||'Resultado')+' · '+Number(grade.score||0)+'/100</strong><p>'+esc(grade.feedback||'')+'</p>'+(correctAnswer?'<p><b>Resposta sugerida:</b> '+esc(correctAnswer)+'</p>':'')+(grade.explanation?'<p><b>Explicação:</b> '+esc(grade.explanation)+'</p>':'')+(grade.spellingNotes?'<p><b>Grafia:</b> '+esc(grade.spellingNotes)+'</p>':'')+(grade.punctuationNotes?'<p><b>Pontuação:</b> '+esc(grade.punctuationNotes)+'</p>':'');
           if(feedback){feedback.innerHTML=details;feedback.className='custom-feedback '+(grade.correct?'is-correct':Number(grade.score)>=50?'is-partial':'is-wrong');}
-          if(input)input.disabled=true;
-          updateStats(result.stats);recordActivityItem(lessonId,type,index,Boolean(grade.correct));completed++;
+          if(input && grade.correct) input.disabled=true;
+          if(input && !grade.correct) input.value='';
+          updateStats(result.stats);
+          if(grade.correct) recordActivityItem(lessonId,type,index,true);
+          completed++;
         }catch(error){
           failed=true;
           if(feedback){feedback.textContent=error.message||'Não foi possível corrigir agora. Tente novamente.';feedback.className='custom-feedback is-wrong';}
         }
       }
-      if(failed){btn.disabled=false;btn.textContent=completed?'Tentar corrigir novamente':'Tentar novamente';}
-      else if(completed){btn.textContent='Atividade corrigida';}
-      else {btn.disabled=false;btn.textContent='Corrigir';}
+      const hasPending=[...card.querySelectorAll('.custom-task .custom-answer')].some(input=>!input.disabled);
+      if(failed||hasPending){btn.disabled=false;btn.textContent=completed?'Corrigir novamente':'Corrigir';}
+      else if(completed){btn.textContent='Atividade concluída';}
     }));
     panel.querySelectorAll('[data-crossword-start]').forEach(hint=>{
       const focusStart=()=>{const input=panel.querySelector('[data-crossword-cell="'+hint.dataset.crosswordStart+'"]');if(input){input.dataset.activeDirection=hint.dataset.crosswordDirection;input.focus();}};
