@@ -356,8 +356,6 @@
     }
     const image = document.getElementById('loading-animation-image');
     if (image) { image.removeAttribute('src'); image.hidden = true; }
-    const placeholder = document.getElementById('loading-animation-placeholder');
-    if (placeholder) placeholder.hidden = false;
   }
   function finishLoading(){
     if (loadingVideo) {
@@ -374,7 +372,6 @@
     if (!animation?.data) return;
     const animationImage = document.getElementById('loading-animation-image');
     const animationVideo = document.getElementById('loading-animation-video');
-    const animationPlaceholder = document.getElementById('loading-animation-placeholder');
     if (String(animation.type || '').startsWith('video/') && animationVideo) {
       animationVideo.hidden = false;
       animationVideo.src = animation.data;
@@ -394,11 +391,9 @@
         animationVideo.addEventListener('error', done, { once: true });
       });
       try { await animationVideo.play(); } catch (error) { console.warn('O navegador não iniciou o vídeo automaticamente.', error); }
-      if (animationVideo.readyState >= 2 && animationPlaceholder) animationPlaceholder.hidden = true;
     } else if (animationImage) {
       animationImage.src = animation.data;
       animationImage.hidden = false;
-      if (animationPlaceholder) animationPlaceholder.hidden = true;
     }
   }
   async function init(){
