@@ -815,3 +815,41 @@ logoutButtons.forEach((button) => {
     loginInput.focus();
   });
 });
+
+// Ao retornar da área de jogos, restaura a sessão existente sem exigir novo login.
+(async function restoreStudentSession() {
+  try {
+    const result = await schoolApi('/api/auth/me');
+    const user = result?.user;
+    if (!user || user.role !== 'student') return;
+
+    currentStudentUsername = user.username;
+    currentStudentName = user.name || user.username;
+    const displayName = currentStudentName.trim().split(/\\s+/)[0] || currentStudentName;
+    const greeting = document.querySelector('[data-i18n="helloRudson"]');
+    const profileName = document.querySelector('.profile-details strong');
+    if (greeting) greeting.textContent = `Olá, ${currentStudentName}`;
+    if (profileName) profileName.textContent = displayName;
+
+    loginPage.hidden = true;
+    studentDashboard.hidden = false;
+    document.body.dataset.view = 'dashboard';
+    document.body.dataset.role = 'aluno';
+    applyLanguage(currentLanguage);
+
+    schoolApi('/api/settings')
+      .then((settings) => applyPreferences(settings.settings || {}))
+      .catch(() => applyPreferences({}));
+
+    await showAssignedLessons(currentStudentUsername);
+    updateStudentGameProgressWidget();
+
+    // Leva diretamente ao painel onde aparecem as lições do aluno.
+    if (assignedLessonsSection) {
+      assignedLessonsSection.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }
+  } catch {
+    // Sem sessão válida, mantém a tela de login normalmente.
+  }
+})();
+
