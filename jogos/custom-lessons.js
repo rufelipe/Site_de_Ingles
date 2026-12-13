@@ -59,6 +59,8 @@
     if (fill) fill.style.width = progress.percent + '%';
     if (percent) percent.textContent = progress.percent + '%';
     if (count) count.textContent = progress.completed + ' de ' + progress.total + ' atividades concluídas';
+    const track = document.querySelector('.activity-progress-track');
+    if (track) track.setAttribute('aria-valuenow', String(progress.percent));
   }
   function recordActivityItem(lessonId, gameType, itemIndex, correct) {
     const lesson = lessons.find(item => String(item.id) === String(lessonId));
