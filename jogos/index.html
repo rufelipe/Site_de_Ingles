@@ -74,9 +74,15 @@
       </section>
 
       <section class="games-section" id="jogos">
-        <div class="section-heading">
+        <div class="section-heading challenge-section-heading">
           <div><span class="eyebrow">APRENDA BRINCANDO</span><h2>Escolha seu desafio</h2></div>
-          <span class="section-note">Sessões rápidas. Progresso de verdade.</span>
+          <div class="activity-progress" aria-label="Progresso das atividades">
+            <div class="activity-progress-heading"><strong>Progresso das atividades</strong><span id="activityProgressPercent">0%</span></div>
+            <div class="activity-progress-track" role="progressbar" aria-label="Atividades concluídas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="activity-progress-fill" id="activityProgressFill"></div>
+            </div>
+            <span class="activity-progress-count" id="activityProgressCount">0 de 0 atividades concluídas</span>
+          </div>
         </div>
 
         <div class="game-layout">
