@@ -168,9 +168,9 @@
       <label data-game-panel="crossword" class="teacher-field teacher-game-panel" hidden>Palavras cruzadas — de 3 a 20 palavras<textarea name="gameCrossword" rows="8" placeholder="APPLE - A round fruit that can be red or green&#10;HOUSE - A place where people live&#10;WATER - Something we drink every day"></textarea><small>Uma palavra por linha, no formato: PALAVRA - DICA. Cadastre de 3 a 20 palavras e escreva a dica manualmente em inglês.</small></label>
       </div></div><div class="teacher-save-bottom"><button class="teacher-button teacher-game-save-button" type="submit"><span aria-hidden="true">✓</span> Salvar</button></div></form></article>` : '<p class="teacher-empty">Cadastre uma lição na aba Lições para começar a preparar os jogos.</p>'}`;
     }
-    if (tab === 'animation') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PERSONALIZAÇÃO DA EXPERIÊNCIA</p><h1 class="teacher-heading">Animação</h1><p class="teacher-muted">Envie GIFs temáticos e escolha qual aparecerá enquanto os alunos aguardam o carregamento das atividades.</p></div></div>
-      <article class="teacher-card"><h2>Adicionar GIF</h2><form class="teacher-form" data-action="upload-loading-animation"><label class="teacher-field">Nome da animação<input name="name" required maxlength="120" placeholder="Ex.: Natal"></label><label class="teacher-field">Arquivo GIF<input name="file" type="file" accept="image/gif,.gif" required><small>GIF animado de até 5 MB.</small></label><button class="teacher-button" type="submit">Enviar GIF</button></form></article>
-      <article class="teacher-card"><h2>Biblioteca de animações</h2>${loadingAnimations.length ? loadingAnimations.map((item) => `<div class="teacher-animation-row"><div><strong>${esc(item.name)}</strong><small>${(Number(item.size)||0)/1024/1024 < 1 ? Math.max(1,Math.round((Number(item.size)||0)/1024)) + ' KB' : ((Number(item.size)||0)/1024/1024).toFixed(1) + ' MB'}</small></div><div class="teacher-inline-actions">${item.is_active ? '<span class="teacher-animation-active">Em uso</span>' : `<button class="teacher-button secondary" type="button" data-action="activate-animation" data-id="${esc(item.id)}">Usar esta</button>`}<button class="teacher-button danger" type="button" data-action="delete-animation" data-id="${esc(item.id)}">Excluir</button></div></div>`).join('') : '<p class="teacher-empty">Nenhum GIF cadastrado ainda.</p>'}</article>`;
+    if (tab === 'animation') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PERSONALIZAÇÃO DA EXPERIÊNCIA</p><h1 class="teacher-heading">Animação</h1><p class="teacher-muted">Envie GIFs ou vídeos curtos e escolha qual aparecerá enquanto os alunos aguardam o carregamento das atividades.</p></div></div>
+      <article class="teacher-card"><h2>Adicionar animação</h2><form class="teacher-form" data-action="upload-loading-animation"><label class="teacher-field">Nome da animação<input name="name" required maxlength="120" placeholder="Ex.: Natal"></label><label class="teacher-field">Arquivo GIF ou vídeo<input name="file" type="file" accept="image/gif,.gif,video/mp4,.mp4,video/webm,.webm" required><small>GIF de até 5 MB ou vídeo MP4/WebM de até 15 MB e 20 segundos.</small></label><button class="teacher-button" type="submit">Enviar animação</button></form></article>
+      <article class="teacher-card"><h2>Biblioteca de animações</h2>${loadingAnimations.length ? loadingAnimations.map((item) => `<div class="teacher-animation-row"><div><strong>${esc(item.name)}</strong><small>${String(item.mime_type || '').startsWith('video/') ? 'Vídeo' : 'GIF'} · ${(Number(item.size)||0)/1024/1024 < 1 ? Math.max(1,Math.round((Number(item.size)||0)/1024)) + ' KB' : ((Number(item.size)||0)/1024/1024).toFixed(1) + ' MB'}</small></div><div class="teacher-inline-actions">${item.is_active ? '<span class="teacher-animation-active">Em uso</span>' : `<button class="teacher-button secondary" type="button" data-action="activate-animation" data-id="${esc(item.id)}">Usar esta</button>`}<button class="teacher-button danger" type="button" data-action="delete-animation" data-id="${esc(item.id)}">Excluir</button></div></div>`).join('') : '<p class="teacher-empty">Nenhuma animação cadastrada ainda.</p>'}</article>`;
     if (tab === 'reports') {
       const studentLessons = lessons.filter((lesson) => lesson.student_id === selectedStudent);
       const completed = studentLessons.filter((lesson) => lesson.completed).length;
@@ -517,21 +517,38 @@
     event.preventDefault();
     const form = event.currentTarget;
     const file = form.elements.file.files?.[0];
-    if (!file || file.type !== 'image/gif' || file.size > 5 * 1024 * 1024) {
-      alert('Selecione um GIF válido de até 5 MB.');
-      return;
-    }
+    if (!file) { alert('Selecione um GIF ou vídeo.'); return; }
+    const extension = file.name.split('.').pop().toLowerCase();
+    const mime = file.type || ({ gif: 'image/gif', mp4: 'video/mp4', webm: 'video/webm' }[extension] || '');
+    const isGif = mime === 'image/gif' && extension === 'gif';
+    const isVideo = ['video/mp4', 'video/webm'].includes(mime) && ['mp4', 'webm'].includes(extension);
+    if (!isGif && !isVideo) { alert('Formato não aceito. Envie GIF, MP4 ou WebM.'); return; }
+    const maxBytes = isGif ? 5 * 1024 * 1024 : 15 * 1024 * 1024;
+    if (file.size > maxBytes) { alert(isGif ? 'O GIF deve ter até 5 MB.' : 'O vídeo deve ter até 15 MB.'); return; }
     try {
+      if (isVideo) {
+        const duration = await new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const probe = document.createElement('video');
+          probe.preload = 'metadata';
+          probe.onloadedmetadata = () => { const seconds = probe.duration; URL.revokeObjectURL(url); resolve(seconds); };
+          probe.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Não foi possível validar o vídeo.')); };
+          probe.src = url;
+        });
+        if (!Number.isFinite(duration) || duration <= 0 || duration > 20) {
+          alert('O vídeo precisa ter no máximo 20 segundos.'); return;
+        }
+      }
       const data = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Não foi possível ler o GIF.'));
+        reader.onerror = () => reject(new Error('Não foi possível ler o arquivo.'));
         reader.readAsDataURL(file);
       });
-      await schoolApi('/api/loading-animations', { method: 'POST', body: { name: form.elements.name.value.trim(), type: file.type, data } });
+      await schoolApi('/api/loading-animations', { method: 'POST', body: { name: form.elements.name.value.trim(), type: mime, data } });
       tab = 'animation';
       await refresh();
-      alert('GIF salvo na biblioteca. Escolha “Usar esta” para ativá-lo.');
+      alert('Animação salva na biblioteca. Escolha “Usar esta” para ativá-la.');
     } catch (error) { alert(error.message); }
   }
   async function activateLoadingAnimation(id) {
