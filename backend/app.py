@@ -92,11 +92,6 @@ def initialize():
         for statement in schema.split(";"):
             if statement.strip():
                 db.execute(statement)
-        db.execute("""CREATE TABLE IF NOT EXISTS loading_animations (
-            id TEXT PRIMARY KEY, name TEXT NOT NULL, mime_type TEXT NOT NULL,
-            content BYTEA NOT NULL, is_active INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-        )""")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_number INTEGER NOT NULL DEFAULT 0")
