@@ -343,40 +343,77 @@
   }
   const loadingScreen = document.getElementById('activity-loading-screen');
   const loadingVideo = document.getElementById('loading-animation-video');
+  function showLoading(){
+    if (loadingScreen) {
+      loadingScreen.classList.remove('is-hidden');
+      loadingScreen.setAttribute('aria-hidden','false');
+    }
+    if (loadingVideo) {
+      loadingVideo.pause();
+      loadingVideo.removeAttribute('src');
+      loadingVideo.hidden = true;
+      loadingVideo.load();
+    }
+    const image = document.getElementById('loading-animation-image');
+    if (image) { image.removeAttribute('src'); image.hidden = true; }
+    const placeholder = document.getElementById('loading-animation-placeholder');
+    if (placeholder) placeholder.hidden = false;
+  }
   function finishLoading(){
     if (loadingVideo) {
       loadingVideo.pause();
       loadingVideo.removeAttribute('src');
       loadingVideo.load();
+      loadingVideo.hidden = true;
     }
     if(loadingScreen){ loadingScreen.classList.add('is-hidden'); loadingScreen.setAttribute('aria-hidden','true'); }
   }
+  async function loadLoadingAnimation(){
+    const animationData = await api('../api/loading-animations/active');
+    const animation = animationData.animation;
+    if (!animation?.data) return;
+    const animationImage = document.getElementById('loading-animation-image');
+    const animationVideo = document.getElementById('loading-animation-video');
+    const animationPlaceholder = document.getElementById('loading-animation-placeholder');
+    if (String(animation.type || '').startsWith('video/') && animationVideo) {
+      animationVideo.hidden = false;
+      animationVideo.src = animation.data;
+      animationVideo.load();
+      await new Promise(resolve => {
+        if (animationVideo.readyState >= 2) return resolve();
+        const done = () => { cleanup(); resolve(); };
+        const cleanup = () => {
+          animationVideo.removeEventListener('loadeddata', done);
+          animationVideo.removeEventListener('canplay', done);
+          animationVideo.removeEventListener('error', done);
+          clearTimeout(timeout);
+        };
+        const timeout = setTimeout(done, 5000);
+        animationVideo.addEventListener('loadeddata', done, { once: true });
+        animationVideo.addEventListener('canplay', done, { once: true });
+        animationVideo.addEventListener('error', done, { once: true });
+      });
+      try { await animationVideo.play(); } catch (error) { console.warn('O navegador não iniciou o vídeo automaticamente.', error); }
+      if (animationVideo.readyState >= 2 && animationPlaceholder) animationPlaceholder.hidden = true;
+    } else if (animationImage) {
+      animationImage.src = animation.data;
+      animationImage.hidden = false;
+      if (animationPlaceholder) animationPlaceholder.hidden = true;
+    }
+  }
   async function init(){
+    showLoading();
+    const animationPromise = loadLoadingAnimation().catch(error => {
+      console.warn('Não foi possível carregar a animação de espera.', error);
+    });
     try{
-      const animationPromise = api('../api/loading-animations/active')
-        .then((animationData) => {
-          const animationImage = document.getElementById('loading-animation-image');
-          const animationVideo = document.getElementById('loading-animation-video');
-          const animationPlaceholder = document.getElementById('loading-animation-placeholder');
-          if (animationData.animation?.data) {
-            if (String(animationData.animation.type || '').startsWith('video/') && animationVideo) {
-              animationVideo.src = animationData.animation.data;
-              animationVideo.hidden = false;
-              animationVideo.play().catch(() => {});
-            } else if (animationImage) {
-              animationImage.src = animationData.animation.data;
-              animationImage.hidden = false;
-            }
-            if (animationPlaceholder) animationPlaceholder.hidden = true;
-          }
-        })
-        .catch(() => {});
       const data = await api('../api/games/content');
       await animationPromise;
       lessons=data.lessons||[];
       render();
       finishLoading();
     }catch(error){
+      await animationPromise;
       root.innerHTML='<p class="custom-empty">Não foi possível carregar suas atividades: '+esc(error.message)+'</p>';
       finishLoading();
     }
