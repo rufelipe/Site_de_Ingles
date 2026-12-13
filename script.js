@@ -816,12 +816,17 @@ logoutButtons.forEach((button) => {
   });
 });
 
-// Ao retornar da área de jogos, restaura a sessão existente sem exigir novo login.
+// Verifica a sessão antes de exibir o login, evitando o flash da tela de entrada
+// quando o aluno retorna da área de jogos.
+loginPage.hidden = true;
 (async function restoreStudentSession() {
   try {
     const result = await schoolApi('/api/auth/me');
     const user = result?.user;
-    if (!user || user.role !== 'student') return;
+    if (!user || user.role !== 'student') {
+      loginPage.hidden = false;
+      return;
+    }
 
     currentStudentUsername = user.username;
     currentStudentName = user.name || user.username;
@@ -849,7 +854,8 @@ logoutButtons.forEach((button) => {
       assignedLessonsSection.scrollIntoView({ behavior: 'auto', block: 'start' });
     }
   } catch {
-    // Sem sessão válida, mantém a tela de login normalmente.
+    // Sem sessão válida ou se a API estiver indisponível, exibe o login.
+    loginPage.hidden = false;
   }
 })();
 
