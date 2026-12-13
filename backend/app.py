@@ -302,7 +302,7 @@ def grade_translation_with_gemini(english_sentence, student_translation):
         "corrected_translation (tradução natural correta em português), explanation (explicação simples em português), "
         "spelling_notes (observação curta de grafia ou string vazia), punctuation_notes (observação curta de pontuação ou string vazia). "
         "Use 80 ou mais quando o significado estiver correto, mesmo com pequenos erros. "
-        "Frase original em inglês: " + json.dumps(english_sentence, ensure_ascii=False) + "\\n"
+        "Frase original em inglês: " + json.dumps(english_sentence, ensure_ascii=False) + "\n"
         "Tradução do aluno: " + json.dumps(student_translation, ensure_ascii=False)
     )
     grade = gemini_json_response([{"text": prompt}], temperature=0.2, max_tokens=450, timeout=35)
@@ -851,6 +851,8 @@ class AppHandler(BaseHTTPRequestHandler):
 
     def api(self, method, path, query):
         global LOADING_ANIMATION
+        if path == "/api/loading-animations/active" and method == "GET":
+            return self.send_json(200, {"animation": LOADING_ANIMATION})
         with connect() as db:
             if path == "/api/auth/login" and method == "POST":
                 data = self.json_body()
@@ -906,7 +908,7 @@ class AppHandler(BaseHTTPRequestHandler):
                     return self.send_json(400, {"error": "Não foi possível ler o arquivo enviado."})
                 valid_gif = mime_type == "image/gif" and raw.startswith((b"GIF87a", b"GIF89a")) and len(raw) <= 5 * 1024 * 1024
                 valid_mp4 = mime_type == "video/mp4" and len(raw) >= 12 and raw[4:8] == b"ftyp" and len(raw) <= 15 * 1024 * 1024
-                valid_webm = mime_type == "video/webm" and raw.startswith(b"\\x1a\\x45\\xdf\\xa3") and len(raw) <= 15 * 1024 * 1024
+                valid_webm = mime_type == "video/webm" and raw.startswith(b"\x1a\x45\xdf\xa3") and len(raw) <= 15 * 1024 * 1024
                 if not (valid_gif or valid_mp4 or valid_webm):
                     return self.send_json(400, {"error": "GIF inválido (máx. 5 MB) ou vídeo MP4/WebM inválido (máx. 15 MB)."})
                 LOADING_ANIMATION = {
@@ -958,8 +960,8 @@ class AppHandler(BaseHTTPRequestHandler):
                         binary = base64.b64decode(encoded, validate=True)
                     except Exception:
                         return self.send_json(400, {"error": "Uma das imagens está inválida."})
-                    valid_png = mime == "image/png" and binary.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
-                    valid_jpeg = mime == "image/jpeg" and binary.startswith(b"\\xff\\xd8\\xff")
+                    valid_png = mime == "image/png" and binary.startswith(b"\x89PNG\r\n\x1a\n")
+                    valid_jpeg = mime == "image/jpeg" and binary.startswith(b"\xff\xd8\xff")
                     if len(binary) > 18 * 1024 * 1024 or not (valid_png or valid_jpeg):
                         return self.send_json(400, {"error": "Cada imagem deve ser PNG ou JPG válida e ter no máximo 18 MB."})
                     total_bytes += len(binary)
@@ -988,8 +990,8 @@ class AppHandler(BaseHTTPRequestHandler):
                     binary = base64.b64decode(encoded, validate=True)
                 except Exception:
                     return self.send_json(400, {"error": "A imagem está inválida."})
-                valid_png = mime == "image/png" and binary.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
-                valid_jpeg = mime == "image/jpeg" and binary.startswith(b"\\xff\\xd8\\xff")
+                valid_png = mime == "image/png" and binary.startswith(b"\x89PNG\r\n\x1a\n")
+                valid_jpeg = mime == "image/jpeg" and binary.startswith(b"\xff\xd8\xff")
                 if len(binary) > 18 * 1024 * 1024 or not (valid_png or valid_jpeg):
                     return self.send_json(400, {"error": "A imagem deve ser PNG ou JPG válida e ter no máximo 18 MB."})
                 db.execute("DELETE FROM lesson_library_attachments WHERE library_lesson_id=%s", (library_id,))
