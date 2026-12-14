@@ -5,7 +5,7 @@
   const types = [['translate','1. Translate'],['create_sentence','2. Create a Sentence'],['unscramble','3. Unscramble'],['grammar_quiz','5. Grammar Quiz'],['listening','6. Listening'],['crossword','7. Palavras cruzadas'],['word_search','Caça-palavras (legado)']];
   const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm = v => String(v||'').trim().toLocaleLowerCase('pt-BR').replace(/[.!?]+$/,'').replace(/\s+/g,' ');
-  // Efeitos sonoros locais: não dependem de arquivos, APIs ou banco de dados.
+  // Efeitos cômicos sintetizados no navegador, sem arquivos externos.
   let feedbackAudioContext = null;
   function playResultSound(result) {
     try {
@@ -14,26 +14,33 @@
       feedbackAudioContext = feedbackAudioContext || new AudioContextClass();
       const ctx = feedbackAudioContext;
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-      const patterns = {
-        wrong: [{ frequency: 220, duration: 0.16 }, { frequency: 165, duration: 0.22 }],
-        partial: [{ frequency: 330, duration: 0.14 }, { frequency: 392, duration: 0.18 }],
-        success: [{ frequency: 523.25, duration: 0.13 }, { frequency: 659.25, duration: 0.13 }, { frequency: 783.99, duration: 0.24 }]
-      };
-      let start = ctx.currentTime + 0.02;
-      patterns[result].forEach(note => {
+      const now = ctx.currentTime + 0.025;
+      const makeTone = (frequency, duration, type, start, endFrequency, volume = 0.16) => {
         const oscillator = ctx.createOscillator();
         const gain = ctx.createGain();
-        oscillator.type = 'sine';
-        oscillator.frequency.setValueAtTime(note.frequency, start);
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(frequency, start);
+        if (endFrequency) oscillator.frequency.exponentialRampToValueAtTime(endFrequency, start + duration);
         gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + note.duration);
+        gain.gain.exponentialRampToValueAtTime(volume, start + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
         oscillator.connect(gain);
         gain.connect(ctx.destination);
         oscillator.start(start);
-        oscillator.stop(start + note.duration + 0.02);
-        start += note.duration + 0.045;
-      });
+        oscillator.stop(start + duration + 0.025);
+      };
+      if (result === 'wrong') {
+        makeTone(420, 0.24, 'sawtooth', now, 190, 0.12);
+        makeTone(310, 0.31, 'triangle', now + 0.22, 115, 0.13);
+      } else if (result === 'partial') {
+        makeTone(260, 0.28, 'square', now, 620, 0.075);
+        makeTone(540, 0.22, 'triangle', now + 0.22, 330, 0.13);
+      } else if (result === 'success') {
+        makeTone(520, 0.13, 'square', now, 680, 0.075);
+        makeTone(680, 0.13, 'square', now + 0.12, 860, 0.075);
+        makeTone(860, 0.34, 'triangle', now + 0.24, 1040, 0.14);
+        makeTone(1040, 0.28, 'sine', now + 0.43, 1180, 0.11);
+      }
     } catch (error) {
       console.warn('Não foi possível reproduzir o efeito sonoro.', error);
     }
