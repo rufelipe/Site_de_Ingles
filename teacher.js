@@ -569,8 +569,12 @@
         reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
         reader.readAsDataURL(file);
       });
-      await schoolApi('/api/branding/logo', { method: 'POST', body: { name: file.name, type: mime, data } });
-      window.applySchoolLogo?.(data);
+      const result = await schoolApi('/api/branding/logo', { method: 'POST', body: { name: file.name, type: mime, data } });
+      const appliedData = result.logo?.data || data;
+      if (typeof window.applySchoolLogo !== 'function') {
+        throw new Error('Não foi possível atualizar a tela inicial. Recarregue a página e tente novamente.');
+      }
+      window.applySchoolLogo(appliedData);
       alert('Logo da escola aplicado com sucesso!');
     } catch (error) {
       alert(error.message || 'Não foi possível aplicar o logo.');
