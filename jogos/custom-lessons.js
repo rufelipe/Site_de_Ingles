@@ -5,6 +5,49 @@
   const types = [['translate','1. Translate'],['create_sentence','2. Create a Sentence'],['unscramble','3. Unscramble'],['grammar_quiz','5. Grammar Quiz'],['listening','6. Listening'],['crossword','7. Palavras cruzadas'],['word_search','Caça-palavras (legado)']];
   const esc = v => String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const norm = v => String(v||'').trim().toLocaleLowerCase('pt-BR').replace(/[.!?]+$/,'').replace(/\s+/g,' ');
+  // Efeitos sonoros locais: não dependem de arquivos, APIs ou banco de dados.
+  let feedbackAudioContext = null;
+  function playResultSound(result) {
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      feedbackAudioContext = feedbackAudioContext || new AudioContextClass();
+      const ctx = feedbackAudioContext;
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const patterns = {
+        wrong: [{ frequency: 220, duration: 0.16 }, { frequency: 165, duration: 0.22 }],
+        partial: [{ frequency: 330, duration: 0.14 }, { frequency: 392, duration: 0.18 }],
+        success: [{ frequency: 523.25, duration: 0.13 }, { frequency: 659.25, duration: 0.13 }, { frequency: 783.99, duration: 0.24 }]
+      };
+      let start = ctx.currentTime + 0.02;
+      patterns[result].forEach(note => {
+        const oscillator = ctx.createOscillator();
+        const gain = ctx.createGain();
+        oscillator.type = 'sine';
+        oscillator.frequency.setValueAtTime(note.frequency, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.12, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + note.duration);
+        oscillator.connect(gain);
+        gain.connect(ctx.destination);
+        oscillator.start(start);
+        oscillator.stop(start + note.duration + 0.02);
+        start += note.duration + 0.045;
+      });
+    } catch (error) {
+      console.warn('Não foi possível reproduzir o efeito sonoro.', error);
+    }
+  }
+  function resultSoundFromGrades(grades, alreadyCorrect = 0) {
+    if (!grades.length && !alreadyCorrect) return;
+    const correct = alreadyCorrect + grades.filter(item => item.correct).length;
+    const partial = grades.some(item => !item.correct && Number(item.score) >= 50);
+    const total = alreadyCorrect + grades.length;
+    if (total > 0 && correct === total) playResultSound('success');
+    else if (correct > 0 || partial) playResultSound('partial');
+    else playResultSound('wrong');
+  }
+
   const api = async (url,options={}) => { const r=await fetch(url,{credentials:'same-origin',...options,headers:{'Content-Type':'application/json',...(options.headers||{})}}); const d=await r.json(); if(!r.ok) throw new Error(d.error||'Falha na operação.'); return d; };
   let lessons=[];
   let selectedActivity=null;
@@ -216,7 +259,7 @@
     const instruction = activityInstructions[selectedActivity?.type] || 'Complete a atividade.';
     panel.innerHTML = selected ? `<div class="custom-play-content"><span class="custom-play-eyebrow">${esc(instruction)}</span>${gameMarkup(selected.lesson,selectedActivity.type,selected.games[selectedActivity.type])}</div>` : '<div class="custom-play-empty"><h3>Escolha um desafio</h3><p>Selecione um jogo na lista para começar.</p></div>';
 
-    panel.querySelectorAll('[data-check-text]').forEach(btn=>btn.addEventListener('click',async()=>{const task=btn.closest('.custom-task'),input=task.querySelector('.custom-answer'),feedback=task.querySelector('.custom-feedback'),value=input.value,answer=btn.dataset.answer,correct=norm(value)===norm(answer);feedback.textContent=correct?'Well done! Correct answer.':'Not quite. Expected answer: '+answer;feedback.className='custom-feedback '+(correct?'is-correct':'is-wrong');try{const saved=await api('../api/games/custom-attempt',{method:'POST',body:JSON.stringify({lessonId:btn.dataset.lesson,gameType:btn.dataset.type,itemIndex:Number(btn.dataset.index),answer:value,correct})});updateStats(saved.stats);recordActivityItem(btn.dataset.lesson,btn.dataset.type,Number(btn.dataset.index),correct);}catch(e){console.warn(e);}}));
+    panel.querySelectorAll('[data-check-text]').forEach(btn=>btn.addEventListener('click',async()=>{const task=btn.closest('.custom-task'),input=task.querySelector('.custom-answer'),feedback=task.querySelector('.custom-feedback'),value=input.value,answer=btn.dataset.answer,correct=norm(value)===norm(answer);feedback.textContent=correct?'Well done! Correct answer.':'Not quite. Expected answer: '+answer;feedback.className='custom-feedback '+(correct?'is-correct':'is-wrong');playResultSound(correct?'success':'wrong');try{const saved=await api('../api/games/custom-attempt',{method:'POST',body:JSON.stringify({lessonId:btn.dataset.lesson,gameType:btn.dataset.type,itemIndex:Number(btn.dataset.index),answer:value,correct})});updateStats(saved.stats);recordActivityItem(btn.dataset.lesson,btn.dataset.type,Number(btn.dataset.index),correct);}catch(e){console.warn(e);}}));
     panel.querySelectorAll('[data-unscramble-word]').forEach(word=>word.addEventListener('click',()=>{const input=word.closest('.custom-task').querySelector('.custom-answer');input.value=(input.value.trim()+' '+word.textContent).trim();word.disabled=true;input.focus();}));
     panel.querySelectorAll('[data-audio-speed]').forEach(select=>select.addEventListener('change',()=>{const audio=select.closest('.custom-game-card').querySelector('audio');if(audio)audio.playbackRate=Number(select.value)||1;}));
     panel.querySelectorAll('[data-check-activity]').forEach(btn=>btn.addEventListener('click',async()=>{
@@ -224,10 +267,10 @@
       const tasks=[...card.querySelectorAll('.custom-task')];
       if(!tasks.length)return;
       btn.disabled=true;btn.textContent='Corrigindo...';
-      let completed=0,failed=false;
+      let completed=0,failed=false,gradedResults=[],alreadyCorrect=0;
       for(let index=0;index<tasks.length;index++){
         const task=tasks[index],input=task.querySelector('.custom-answer'),feedback=task.querySelector('.custom-feedback');
-        if(input?.disabled) { completed++; continue; }
+        if(input?.disabled) { completed++; alreadyCorrect++; continue; }
         const value=input?.value?.trim()||'';
         if(!value){
           if(feedback){feedback.textContent='Responda esta questão antes de corrigir.';feedback.className='custom-feedback is-wrong';}
@@ -239,6 +282,7 @@
             ? await api('../api/games/translate-check',{method:'POST',body:JSON.stringify({lessonId,itemIndex:index,answer:value})})
             : await api('../api/games/ai-check',{method:'POST',body:JSON.stringify({lessonId,gameType:type,itemIndex:index,answer:value})});
           const grade=result.grade||{};
+          gradedResults.push({correct:Boolean(grade.correct),score:Number(grade.score)||0});
           const correctAnswer=type==='translate'?grade.correctedTranslation:grade.correctedAnswer;
           const details='<strong>'+esc(grade.status||'Resultado')+' · '+Number(grade.score||0)+'/100</strong><p>'+esc(grade.feedback||'')+'</p>'+(correctAnswer?'<p><b>Resposta sugerida:</b> '+esc(correctAnswer)+'</p>':'')+(grade.explanation?'<p><b>Explicação:</b> '+esc(grade.explanation)+'</p>':'')+(grade.spellingNotes?'<p><b>Grafia:</b> '+esc(grade.spellingNotes)+'</p>':'')+(grade.punctuationNotes?'<p><b>Pontuação:</b> '+esc(grade.punctuationNotes)+'</p>':'');
           if(feedback){feedback.innerHTML=details;feedback.className='custom-feedback '+(grade.correct?'is-correct':Number(grade.score)>=50?'is-partial':'is-wrong');}
@@ -252,6 +296,7 @@
           if(feedback){feedback.textContent=error.message||'Não foi possível corrigir agora. Tente novamente.';feedback.className='custom-feedback is-wrong';}
         }
       }
+      resultSoundFromGrades(gradedResults, alreadyCorrect);
       const hasPending=[...card.querySelectorAll('.custom-task .custom-answer')].some(input=>!input.disabled);
       if(failed||hasPending){btn.disabled=false;btn.textContent=completed?'Corrigir novamente':'Corrigir';}
       else if(completed){btn.textContent='Atividade concluída';}
@@ -328,6 +373,7 @@
         results.forEach((result,index)=>recordActivityItem(btn.dataset.lesson,'crossword',Number(answers[index].entry.sourceIndex),Boolean(result.grade?.correct)));
         const lines=results.map((result,index)=>{const grade=result.grade||{};return '<p><b>'+answers[index].entry.number+'. '+esc(grade.status||'Resultado')+' · '+Number(grade.score||0)+'/100</b> '+esc(grade.feedback||'')+'</p>';});
         const allCorrect=results.every(result=>result.grade?.correct);
+        resultSoundFromGrades(results.map(result=>({correct:Boolean(result.grade?.correct),score:Number(result.grade?.score)||0})));
         feedback.innerHTML=lines.join('');feedback.className='custom-feedback '+(allCorrect?'is-correct':'is-partial');
         if(allCorrect)card.querySelectorAll('[data-crossword-cell]').forEach(input=>input.disabled=true);
         btn.textContent='Corrigido';updateStats(results[results.length-1]?.stats);
@@ -350,7 +396,7 @@
     }));
     panel.querySelectorAll('.custom-word-grid').forEach(grid=>grid.querySelectorAll('[data-cell]').forEach(cell=>cell.addEventListener('click',()=>{const card=grid.closest('.custom-game-card'),lessonId=card.querySelector('[data-check-board]').dataset.lesson,board=wordSearchBoards.get(lessonId),index=Number(cell.dataset.cell);if(cell.classList.contains('selected')){board.selected=board.selected.filter(v=>v!==index);cell.classList.remove('selected');}else if(board.selected.length<12){board.selected.push(index);cell.classList.add('selected');}card.querySelector('[data-selection]').textContent='Seleção: '+board.selected.map(v=>board.grid[Math.floor(v/15)][v%15]).join('');})));
     panel.querySelectorAll('[data-clear-board]').forEach(btn=>btn.addEventListener('click',()=>{const card=btn.closest('.custom-game-card'),board=wordSearchBoards.get(card.querySelector('[data-check-board]').dataset.lesson);board.selected=[];card.querySelectorAll('.custom-word-cell').forEach(c=>c.classList.remove('selected'));card.querySelector('[data-selection]').textContent='Selection: —';}));
-    panel.querySelectorAll('[data-check-board]').forEach(btn=>btn.addEventListener('click',async()=>{const card=btn.closest('.custom-game-card'),board=wordSearchBoards.get(btn.dataset.lesson),value=board.selected.map(v=>board.grid[Math.floor(v/15)][v%15]).join(''),reverse=value.split('').reverse().join(''),index=board.words.findIndex((word,i)=>(word===value||word===reverse)&&!board.found.includes(i)),correct=index>=0,feedback=card.querySelector('.custom-feedback');feedback.textContent=correct?'Word found: '+board.words[index]:'That sequence is not a word. Try again.';feedback.className='custom-feedback '+(correct?'is-correct':'is-wrong');if(correct){board.found.push(index);card.querySelector('[data-hint="'+index+'"]').classList.add('found');}try{const saved=await api('../api/games/custom-attempt',{method:'POST',body:JSON.stringify({lessonId:btn.dataset.lesson,gameType:'word_search',itemIndex:index>=0?index:0,answer:value,correct})});updateStats(saved.stats);}catch(e){console.warn(e);}board.selected=[];card.querySelectorAll('.custom-word-cell').forEach(c=>c.classList.remove('selected'));card.querySelector('[data-selection]').textContent='Selection: —';}));
+    panel.querySelectorAll('[data-check-board]').forEach(btn=>btn.addEventListener('click',async()=>{const card=btn.closest('.custom-game-card'),board=wordSearchBoards.get(btn.dataset.lesson),value=board.selected.map(v=>board.grid[Math.floor(v/15)][v%15]).join(''),reverse=value.split('').reverse().join(''),index=board.words.findIndex((word,i)=>(word===value||word===reverse)&&!board.found.includes(i)),correct=index>=0,feedback=card.querySelector('.custom-feedback');feedback.textContent=correct?'Word found: '+board.words[index]:'That sequence is not a word. Try again.';feedback.className='custom-feedback '+(correct?'is-correct':'is-wrong');playResultSound(correct?'success':'wrong');if(correct){board.found.push(index);card.querySelector('[data-hint="'+index+'"]').classList.add('found');}try{const saved=await api('../api/games/custom-attempt',{method:'POST',body:JSON.stringify({lessonId:btn.dataset.lesson,gameType:'word_search',itemIndex:index>=0?index:0,answer:value,correct})});updateStats(saved.stats);}catch(e){console.warn(e);}board.selected=[];card.querySelectorAll('.custom-word-cell').forEach(c=>c.classList.remove('selected'));card.querySelector('[data-selection]').textContent='Selection: —';}));
   }
   const loadingScreen = document.getElementById('activity-loading-screen');
   const loadingVideo = document.getElementById('loading-animation-video');
