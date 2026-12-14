@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 MAX_REQUEST_SIZE = 55 * 1024 * 1024
 LOADING_ANIMATION = None
+SCHOOL_LOGO = None
 SESSION_SECONDS = 60 * 60 * 24 * 7
 
 # Modelos que falharam ficam temporariamente em cooldown para evitar repetir chamadas lentas.
@@ -845,9 +846,11 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_json(500, {"error": "Erro interno do servidor."})
 
     def api(self, method, path, query):
-        global LOADING_ANIMATION
+        global LOADING_ANIMATION, SCHOOL_LOGO
         if path == "/api/loading-animations/active" and method == "GET":
             return self.send_json(200, {"animation": LOADING_ANIMATION})
+        if path == "/api/branding/logo" and method == "GET":
+            return self.send_json(200, {"logo": SCHOOL_LOGO})
         with connect() as db:
             if path == "/api/auth/login" and method == "POST":
                 data = self.json_body()
@@ -909,6 +912,31 @@ class AppHandler(BaseHTTPRequestHandler):
                 LOADING_ANIMATION = {
                     "id": uuid.uuid4().hex,
                     "name": str(data.get("name", "Animação"))[:120],
+                    "type": mime_type,
+                    "data": "data:" + mime_type + ";base64," + base64.b64encode(raw).decode("ascii")
+                }
+                return self.send_json(200, {"applied": True})
+
+            if path == "/api/branding/logo" and method == "POST":
+                staff = self.require_staff(db, user)
+                if not staff:
+                    return
+                data = self.json_body()
+                mime_type = str(data.get("type", "")).lower().strip()
+                encoded = str(data.get("data", ""))
+                if mime_type not in ("image/png", "image/jpeg", "image/webp") or not encoded:
+                    return self.send_json(400, {"error": "Envie uma imagem PNG, JPG ou WebP válida."})
+                try:
+                    raw = base64.b64decode(encoded.split(",", 1)[-1], validate=True)
+                except Exception:
+                    return self.send_json(400, {"error": "Não foi possível ler a imagem enviada."})
+                valid_png = mime_type == "image/png" and raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
+                valid_jpeg = mime_type == "image/jpeg" and raw.startswith(b"\\xff\\xd8\\xff")
+                valid_webp = mime_type == "image/webp" and len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
+                if len(raw) > 3 * 1024 * 1024 or not (valid_png or valid_jpeg or valid_webp):
+                    return self.send_json(400, {"error": "Imagem inválida. Use PNG, JPG ou WebP de até 3 MB."})
+                SCHOOL_LOGO = {
+                    "name": str(data.get("name", "Logo da escola"))[:120],
                     "type": mime_type,
                     "data": "data:" + mime_type + ";base64," + base64.b64encode(raw).decode("ascii")
                 }
