@@ -179,18 +179,29 @@
       panel.innerHTML='<div class="custom-play-empty"><h3>Seus desafios aparecerão aqui</h3><p>Quando o professor liberar jogos, você poderá começar por esta área.</p></div>';
       return;
     }
-    const availableByLesson = lessons.map((lesson) => ({
-      lesson,
-      games: lesson.games || {},
-      available: lesson.games_released ? types.filter(([type]) => lesson.games?.[type]) : []
-    }));
+    // Mostra somente as lições cujos jogos foram liberados pelo professor.
+    // Lições sem liberação e liberações antigas ficam totalmente ocultas no menu.
+    const availableByLesson = lessons
+      .filter(lesson => lesson.games_released)
+      .map((lesson) => ({
+        lesson,
+        games: lesson.games || {},
+        available: types.filter(([type]) => lesson.games?.[type])
+      }))
+      .filter(item => item.available.length > 0);
+    if (!availableByLesson.length) {
+      selectedActivity = null;
+      root.innerHTML = '<p class="custom-empty-note">Nenhum jogo foi liberado pelo professor ainda.</p>';
+      panel.innerHTML = '<div class="custom-play-empty"><h3>Seus desafios aparecerão aqui</h3><p>Quando o professor liberar jogos, você poderá começar por esta área.</p></div>';
+      renderActivityProgress();
+      return;
+    }
     const firstAvailable = availableByLesson.findIndex(item => item.available.length);
     if (!selectedActivity && firstAvailable >= 0) selectedActivity = { lessonIndex: firstAvailable, type: availableByLesson[firstAvailable].available[0][0] };
     if (selectedActivity && !availableByLesson[selectedActivity.lessonIndex]?.available.some(([type]) => type === selectedActivity.type)) selectedActivity = firstAvailable >= 0 ? { lessonIndex: firstAvailable, type: availableByLesson[firstAvailable].available[0][0] } : null;
     const icons = {translate:['Aa','icon-purple'],create_sentence:['☰','icon-green'],unscramble:['↔','icon-orange'],grammar_quiz:['?','icon-orange'],listening:['♫','icon-green'],crossword:['▦','icon-purple'],word_search:['⌕','icon-purple']};
     const menu = availableByLesson.map(({lesson,available}, lessonIndex) => {
       const heading = `<div class="custom-menu-lesson-heading"><span>AULA ${Number(lesson.lesson_number)||1}</span><strong>${esc(lesson.title)}</strong></div>`;
-      if (!lesson.games_released) return `<div class="custom-menu-lesson">${heading}<p class="learner-locked-message">🔒 Jogos ainda não liberados</p></div>`;
       const buttons = available.map(([type,label]) => {
         const [icon,iconClass] = icons[type] || ['✦','icon-purple'];
         const active = selectedActivity?.lessonIndex===lessonIndex&&selectedActivity?.type===type;
