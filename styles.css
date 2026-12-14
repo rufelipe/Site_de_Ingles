@@ -60,6 +60,12 @@ body {
   font-weight: 800;
 }
 
+.brand-identity { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 30px; }
+.brand-identity .brand-mark { margin: 0; }
+.brand-mark.has-school-logo { width: auto; height: auto; max-width: min(230px, 100%); max-height: 96px; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.brand-mark .school-logo-image { display: block; width: auto; height: auto; max-width: min(230px, 100%); max-height: 96px; object-fit: contain; object-position: left center; }
+.brand-identity.has-school-logo .eyebrow { display: none; }
+
 .eyebrow {
   margin: 0 0 14px;
   font-size: 11px;
@@ -419,13 +425,15 @@ body[data-role="professor"] .submit-button:hover {
     padding: 30px 32px;
   }
 
-  .brand-mark {
+  .brand-mark:not(.has-school-logo) {
     width: 38px;
     height: 38px;
     margin-bottom: 20px;
     border-radius: 12px;
     font-size: 20px;
   }
+  .brand-identity { margin-bottom: 18px; }
+  .brand-mark.has-school-logo, .brand-mark .school-logo-image { max-width: min(190px, 100%); max-height: 72px; }
 
   .welcome-panel h1 {
     max-width: 430px;
