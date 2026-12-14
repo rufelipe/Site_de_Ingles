@@ -119,6 +119,7 @@
     portal.querySelectorAll('[data-action="permissions"]').forEach((form) => form.addEventListener('submit', savePermissions));
     $('[data-action="save-profile"]', portal)?.addEventListener('submit', saveProfile);
     $('[data-action="upload-loading-animation"]', portal)?.addEventListener('change', saveLoadingAnimation);
+    $('[data-action="upload-school-logo"]', portal)?.addEventListener('change', saveSchoolLogo);
     if (tab === 'games' && selectedGamesLesson) loadGamesEditor(selectedGamesLesson);
 
   }
@@ -165,8 +166,9 @@
       <label data-game-panel="crossword" class="teacher-field teacher-game-panel" hidden>Palavras cruzadas — de 3 a 20 palavras<textarea name="gameCrossword" rows="8" placeholder="APPLE - A round fruit that can be red or green&#10;HOUSE - A place where people live&#10;WATER - Something we drink every day"></textarea><small>Uma palavra por linha, no formato: PALAVRA - DICA. Cadastre de 3 a 20 palavras e escreva a dica manualmente em inglês.</small></label>
       </div></div><div class="teacher-save-bottom"><button class="teacher-button teacher-game-save-button" type="submit"><span aria-hidden="true">✓</span> Salvar</button></div></form></article>` : '<p class="teacher-empty">Cadastre uma lição na aba Lições para começar a preparar os jogos.</p>'}`;
     }
-    if (tab === 'animation') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PERSONALIZAÇÃO DA EXPERIÊNCIA</p><h1 class="teacher-heading">Animação</h1><p class="teacher-muted">Escolha um GIF ou vídeo curto. Ele será aplicado automaticamente à tela de carregamento dos alunos.</p></div></div>
-      <article class="teacher-card"><h2>Escolher animação de carregamento</h2><label class="teacher-field">Arquivo GIF ou vídeo<input data-action="upload-loading-animation" type="file" accept="image/gif,.gif,video/mp4,.mp4,video/webm,.webm"><small>GIF de até 5 MB ou vídeo MP4/WebM de até 15 MB e 20 segundos. Ao selecionar, ele já será aplicado, sem biblioteca e sem salvar no banco de dados.</small></label><p class="teacher-muted">A animação fica ativa na memória do servidor até uma reinicialização ou novo deploy do Render.</p></article>`;
+    if (tab === 'animation') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PERSONALIZAÇÃO DA EXPERIÊNCIA</p><h1 class="teacher-heading">Animação e identidade visual</h1><p class="teacher-muted">Escolha a animação de carregamento e o logo que aparecerá na tela inicial dos alunos.</p></div></div>
+      <article class="teacher-card"><h2>Escolher animação de carregamento</h2><label class="teacher-field">Arquivo GIF ou vídeo<input data-action="upload-loading-animation" type="file" accept="image/gif,.gif,video/mp4,.mp4,video/webm,.webm"><small>GIF de até 5 MB ou vídeo MP4/WebM de até 15 MB e 20 segundos. Ao selecionar, ele já será aplicado, sem biblioteca e sem salvar no banco de dados.</small></label><p class="teacher-muted">A animação fica ativa na memória do servidor até uma reinicialização ou novo deploy do Render.</p></article>
+      <article class="teacher-card teacher-logo-card"><h2>Logo da escola</h2><p class="teacher-muted">Escolha a imagem que substituirá o quadrado roxo e o texto “English School” na tela de entrada.</p><label class="teacher-field">Arquivo do logo<input data-action="upload-school-logo" type="file" accept="image/png,.png,image/jpeg,.jpg,.jpeg,image/webp,.webp"><small>PNG, JPG ou WebP de até 3 MB. O logo será aplicado automaticamente, sem biblioteca e sem banco de dados.</small></label><p class="teacher-muted">O logo fica ativo na memória do servidor até uma reinicialização ou novo deploy do Render. Você pode escolher outro arquivo a qualquer momento para substituí-lo.</p></article>`;
     if (tab === 'reports') {
       const studentLessons = lessons.filter((lesson) => lesson.student_id === selectedStudent);
       const completed = studentLessons.filter((lesson) => lesson.completed).length;
@@ -543,6 +545,39 @@
     finally { event.target.value = ''; }
   }
 
+
+  async function saveSchoolLogo(event) {
+    const input = event.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    const extension = file.name.split('.').pop().toLowerCase();
+    const mime = file.type || ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' }[extension] || '');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(mime)) {
+      alert('Formato não aceito. Envie uma imagem PNG, JPG ou WebP.');
+      input.value = '';
+      return;
+    }
+    if (file.size > 3 * 1024 * 1024) {
+      alert('O logo deve ter até 3 MB.');
+      input.value = '';
+      return;
+    }
+    try {
+      const data = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
+        reader.readAsDataURL(file);
+      });
+      await schoolApi('/api/branding/logo', { method: 'POST', body: { name: file.name, type: mime, data } });
+      window.applySchoolLogo?.(data);
+      alert('Logo da escola aplicado com sucesso!');
+    } catch (error) {
+      alert(error.message || 'Não foi possível aplicar o logo.');
+    } finally {
+      input.value = '';
+    }
+  }
 
   async function logout() {
     try { await schoolApi('/api/auth/logout', { method: 'POST', body: {} }); } catch { /* Clear the visible session even if the network is unavailable. */ }
