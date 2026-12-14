@@ -930,8 +930,8 @@ class AppHandler(BaseHTTPRequestHandler):
                     raw = base64.b64decode(encoded.split(",", 1)[-1], validate=True)
                 except Exception:
                     return self.send_json(400, {"error": "Não foi possível ler a imagem enviada."})
-                valid_png = mime_type == "image/png" and raw.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
-                valid_jpeg = mime_type == "image/jpeg" and raw.startswith(b"\\xff\\xd8\\xff")
+                valid_png = mime_type == "image/png" and raw.startswith(b"\x89PNG\r\n\x1a\n")
+                valid_jpeg = mime_type == "image/jpeg" and raw.startswith(b"\xff\xd8\xff")
                 valid_webp = mime_type == "image/webp" and len(raw) >= 12 and raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"
                 if len(raw) > 3 * 1024 * 1024 or not (valid_png or valid_jpeg or valid_webp):
                     return self.send_json(400, {"error": "Imagem inválida. Use PNG, JPG ou WebP de até 3 MB."})
@@ -1019,8 +1019,8 @@ class AppHandler(BaseHTTPRequestHandler):
                     binary = base64.b64decode(encoded, validate=True)
                 except Exception:
                     return self.send_json(400, {"error": "A imagem está inválida."})
-                valid_png = mime == "image/png" and binary.startswith(b"\\x89PNG\\r\\n\\x1a\\n")
-                valid_jpeg = mime == "image/jpeg" and binary.startswith(b"\\xff\\xd8\\xff")
+                valid_png = mime == "image/png" and binary.startswith(b"\x89PNG\r\n\x1a\n")
+                valid_jpeg = mime == "image/jpeg" and binary.startswith(b"\xff\xd8\xff")
                 if len(binary) > 18 * 1024 * 1024 or not (valid_png or valid_jpeg):
                     return self.send_json(400, {"error": "A imagem deve ser PNG ou JPG válida e ter no máximo 18 MB."})
                 db.execute("DELETE FROM lesson_library_attachments WHERE library_lesson_id=%s", (library_id,))
