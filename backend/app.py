@@ -940,7 +940,7 @@ class AppHandler(BaseHTTPRequestHandler):
                     "type": mime_type,
                     "data": "data:" + mime_type + ";base64," + base64.b64encode(raw).decode("ascii")
                 }
-                return self.send_json(200, {"applied": True})
+                return self.send_json(200, {"applied": True, "logo": SCHOOL_LOGO})
 
             if path == "/api/lesson-library" and method in ("GET", "POST"):
                 staff = self.require_staff(db, user)
