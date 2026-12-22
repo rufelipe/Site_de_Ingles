@@ -2561,7 +2561,8 @@ body[data-role="professor"] .login-password-control input:focus {
 /* Navegação inferior fixa no viewport em celulares e tablets. */
 @media (max-width: 1024px) {
   .dashboard-sidebar {
-    position: static;
+    position: relative;
+    z-index: 100000;
     height: auto;
     display: block;
     padding: 0;
