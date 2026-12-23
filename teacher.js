@@ -40,7 +40,7 @@
     lessonHistory = lessonData.history || [];
     libraryLessons = libraryData.lessons || [];
     if (isAdmin()) feedback = results[4]?.feedback || [];
-    notificationHistory = results[isAdmin() ? 5 : 3]?.notifications || [];
+    notificationHistory = results[isAdmin() ? 4 : 3]?.notifications || [];
   }
 
   function showTeacherPortal(user) {
