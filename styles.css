@@ -2668,3 +2668,11 @@ body[data-role="professor"] .login-password-control input:focus {
     padding-bottom: 24px;
   }
 }
+
+
+.notification-permission-button{border:1px solid #d8c9ed;border-radius:9px;padding:8px 12px;background:#fff;color:#7042a7;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.notification-permission-button[hidden]{display:none!important}
+.notification-permission-button:disabled{opacity:.75;cursor:default}
+.student-notification-toast{position:fixed;z-index:2147483647;right:18px;top:18px;width:min(360px,calc(100vw - 36px));display:grid;gap:6px;padding:16px;border:1px solid #d9c7ef;border-radius:14px;background:#fff;color:#30253c;text-align:left;box-shadow:0 12px 40px #21172c30;cursor:pointer}
+.student-notification-toast strong{font-size:14px}
+.student-notification-toast span{font-size:12px;line-height:1.5;color:#665c70}
