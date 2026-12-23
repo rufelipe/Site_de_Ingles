@@ -58,6 +58,18 @@ def initialize():
                 token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 expires_at INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS push_subscriptions (
+                id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                endpoint TEXT NOT NULL UNIQUE, subscription TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS notifications (
+                id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                notification_type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+                target_url TEXT NOT NULL DEFAULT '/', created_by TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, read_at TEXT NOT NULL DEFAULT ''
+            );
+            CREATE INDEX IF NOT EXISTS notifications_user_created_idx ON notifications(user_id, created_at DESC);
             CREATE TABLE IF NOT EXISTS lessons (
                 id TEXT PRIMARY KEY, student_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 title TEXT NOT NULL, level TEXT NOT NULL DEFAULT '', release_day INTEGER NOT NULL DEFAULT 0,
@@ -752,6 +764,32 @@ def user_json(row):
             "cpf": row["cpf"], "level": row["level"], "created_at": row["created_at"]}
 
 
+def create_user_notification(db, user_id, notification_type, title, body, target_url="/", created_by=""):
+    notification_id = uuid.uuid4().hex
+    safe_url = target_url if str(target_url).startswith("/") and not str(target_url).startswith("//") else "/"
+    db.execute("""INSERT INTO notifications(id,user_id,notification_type,title,body,target_url,created_by)
+        VALUES(%s,%s,%s,%s,%s,%s,%s)""",
+        (notification_id, user_id, notification_type, title[:120], body[:500], safe_url, created_by))
+    vapid_private = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
+    vapid_subject = os.environ.get("VAPID_CLAIMS_SUBJECT", "mailto:admin@example.com").strip()
+    if not vapid_private:
+        return notification_id
+    subscriptions = db.execute("SELECT id,endpoint,subscription FROM push_subscriptions WHERE user_id=%s", (user_id,)).fetchall()
+    for item in subscriptions:
+        try:
+            from pywebpush import webpush
+            webpush(subscription_info=json.loads(item["subscription"]),
+                    data=json.dumps({"title": title[:120], "body": body[:500], "url": safe_url}, ensure_ascii=False),
+                    vapid_private_key=vapid_private,
+                    vapid_claims={"sub": vapid_subject})
+        except Exception as error:
+            status = getattr(getattr(error, "response", None), "status_code", None)
+            print("Push notification delivery failed:", status, repr(error)[:300])
+            if status in (404, 410):
+                db.execute("DELETE FROM push_subscriptions WHERE id=%s", (item["id"],))
+    return notification_id
+
+
 class AppHandler(BaseHTTPRequestHandler):
     server_version = "EnglishSchoolAPI/1.0"
 
@@ -851,6 +889,8 @@ class AppHandler(BaseHTTPRequestHandler):
             return self.send_json(200, {"animation": LOADING_ANIMATION})
         if path == "/api/branding/logo" and method == "GET":
             return self.send_json(200, {"logo": SCHOOL_LOGO})
+        if path == "/api/notifications/public-key" and method == "GET":
+            return self.send_json(200, {"publicKey": os.environ.get("VAPID_PUBLIC_KEY", "").strip()})
         with connect() as db:
             if path == "/api/auth/login" and method == "POST":
                 data = self.json_body()
@@ -885,6 +925,67 @@ class AppHandler(BaseHTTPRequestHandler):
                 return
             parts = [part for part in path.split("/") if part]
 
+            if path == "/api/notifications/subscriptions" and method == "POST":
+                if user["role"] != "student":
+                    return self.send_json(403, {"error": "Somente alunos podem ativar notificações."})
+                data = self.json_body()
+                subscription = data.get("subscription") or {}
+                endpoint = str(subscription.get("endpoint", "")).strip()
+                keys = subscription.get("keys") or {}
+                if not endpoint.startswith("https://") or not keys.get("p256dh") or not keys.get("auth"):
+                    return self.send_json(400, {"error": "Inscrição de notificações inválida."})
+                db.execute("DELETE FROM push_subscriptions WHERE endpoint=%s AND user_id<>%s", (endpoint, user["id"]))
+                db.execute("""INSERT INTO push_subscriptions(id,user_id,endpoint,subscription)
+                    VALUES(%s,%s,%s,%s) ON CONFLICT(endpoint) DO UPDATE SET
+                    user_id=excluded.user_id,subscription=excluded.subscription""",
+                    (uuid.uuid4().hex, user["id"], endpoint, json.dumps(subscription)))
+                return self.send_json(200, {"subscribed": True})
+            if path == "/api/notifications/subscriptions" and method == "DELETE":
+                if user["role"] != "student":
+                    return self.send_json(403, {"error": "Somente alunos podem alterar notificações."})
+                endpoint = str(self.json_body().get("endpoint", "")).strip()
+                db.execute("DELETE FROM push_subscriptions WHERE user_id=%s AND endpoint=%s", (user["id"], endpoint))
+                return self.send_json(200, {"subscribed": False})
+            if path == "/api/notifications/inbox" and method == "GET":
+                if user["role"] != "student":
+                    return self.send_json(403, {"error": "Área exclusiva do aluno."})
+                rows = db.execute("""SELECT id,notification_type,title,body,target_url,created_at,read_at
+                    FROM notifications WHERE user_id=%s ORDER BY created_at DESC LIMIT 30""", (user["id"],)).fetchall()
+                db.execute("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=%s AND read_at=''", (user["id"],))
+                return self.send_json(200, {"notifications": [dict(row) for row in rows]})
+            if path == "/api/notifications" and method in ("GET", "POST"):
+                staff = self.require_staff(db, user)
+                if not staff:
+                    return
+                if method == "GET":
+                    rows = db.execute("""SELECT n.id,n.notification_type,n.title,n.body,n.created_at,
+                        u.name AS student_name,u.username FROM notifications n
+                        JOIN users u ON u.id=n.user_id ORDER BY n.created_at DESC LIMIT 100""").fetchall()
+                    return self.send_json(200, {"notifications": [dict(row) for row in rows]})
+                data = self.json_body()
+                audience = str(data.get("audience", "general"))
+                notification_type = str(data.get("type", "notice"))
+                title = str(data.get("title", "")).strip()
+                body = str(data.get("body", "")).strip()
+                target_url = str(data.get("targetUrl", "/"))
+                if audience not in ("general", "individual") or notification_type not in ("notice", "word_of_day"):
+                    return self.send_json(400, {"error": "Tipo ou público da notificação inválido."})
+                if not title or not body:
+                    return self.send_json(400, {"error": "Informe o título e a mensagem."})
+                if audience == "general":
+                    recipients = db.execute("SELECT id FROM users WHERE role='student' AND active=1").fetchall()
+                    recipient_ids = [row["id"] for row in recipients]
+                else:
+                    requested = list(dict.fromkeys(str(value) for value in (data.get("studentIds") or [])))
+                    if not requested:
+                        return self.send_json(400, {"error": "Selecione pelo menos um aluno."})
+                    rows = db.execute("SELECT id FROM users WHERE role='student' AND active=1 AND id=ANY(%s)", (requested,)).fetchall()
+                    recipient_ids = [row["id"] for row in rows]
+                    if not recipient_ids:
+                        return self.send_json(400, {"error": "Nenhum aluno válido foi selecionado."})
+                for recipient_id in recipient_ids:
+                    create_user_notification(db, recipient_id, notification_type, title, body, target_url, staff["id"])
+                return self.send_json(201, {"sent": len(recipient_ids)})
 
             if path == "/api/loading-animations/active" and method == "GET":
                 if not LOADING_ANIMATION:
@@ -1638,6 +1739,10 @@ class AppHandler(BaseHTTPRequestHandler):
                     db.execute("UPDATE lessons SET completed=%s WHERE id=%s", (int(bool(data["completed"])), lesson_id))
                 if "gamesReleased" in data:
                     release_games = bool(data["gamesReleased"])
+                    if release_games and not bool(lesson["games_released"]):
+                        create_user_notification(db, lesson["student_id"], "game", "Novos jogos liberados!",
+                            "Seu professor liberou novas atividades para a lição " + str(lesson.get("lesson_number") or "") + " - " + lesson["title"] + ".",
+                            "/jogos/index.html", staff["id"])
                     if release_games:
                         # Cada aluno mantém jogos liberados somente para a lição
                         # mais recentemente liberada. As lições continuam liberadas.
@@ -1647,7 +1752,12 @@ class AppHandler(BaseHTTPRequestHandler):
                         )
                     db.execute("UPDATE lessons SET games_released=%s WHERE id=%s", (int(release_games), lesson_id))
                 if "lessonReleased" in data:
-                    db.execute("UPDATE lessons SET lesson_released=%s WHERE id=%s", (int(bool(data["lessonReleased"])), lesson_id))
+                    release_lesson = bool(data["lessonReleased"])
+                    if release_lesson and not bool(lesson["lesson_released"]):
+                        create_user_notification(db, lesson["student_id"], "lesson", "Nova lição liberada!",
+                            "Seu professor liberou a lição " + str(lesson.get("lesson_number") or "") + " - " + lesson["title"] + ".",
+                            "/#assigned-lessons-section", staff["id"])
+                    db.execute("UPDATE lessons SET lesson_released=%s WHERE id=%s", (int(release_lesson), lesson_id))
                 editable = ("title", "description", "level", "releaseDay", "lessonNumber")
                 if any(key in data for key in editable):
                     title = str(data.get("title", lesson["title"])).strip()[:120]
