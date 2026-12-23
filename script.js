@@ -650,13 +650,14 @@ async function initializeStudentPushNotifications() {
     const registration = await navigator.serviceWorker.register('/service-worker.js');
     if (Notification.permission === 'granted') {
       const keyResult = await fetch('/api/notifications/public-key').then((response) => response.json());
-      if (!keyResult.publicKey) return;
-      let subscription = await registration.pushManager.getSubscription();
-      if (!subscription) subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: decodePushKey(keyResult.publicKey)
-      });
-      await schoolApi('/api/notifications/subscriptions', { method: 'POST', body: { subscription: subscription.toJSON() } });
+      if (keyResult.publicKey) {
+        let subscription = await registration.pushManager.getSubscription();
+        if (!subscription) subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodePushKey(keyResult.publicKey)
+        });
+        await schoolApi('/api/notifications/subscriptions', { method: 'POST', body: { subscription: subscription.toJSON() } });
+      }
     }
     const inbox = await schoolApi('/api/notifications/inbox').catch(() => ({ notifications: [] }));
     const unread = (inbox.notifications || []).filter((item) => !item.read_at);
@@ -953,6 +954,7 @@ loginPage.hidden = true;
       .catch(() => applyPreferences({}));
 
     await showAssignedLessons(currentStudentUsername);
+    initializeStudentPushNotifications();
     updateStudentGameProgressWidget();
 
     // Leva diretamente ao painel onde aparecem as lições do aluno.
