@@ -2568,13 +2568,16 @@ body[data-role="professor"] .login-password-control input:focus {
   .dashboard-sidebar {
     position: fixed !important;
     z-index: 2147483647 !important;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    height: auto !important;
-    min-height: 0;
+    top: auto !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    height: 78px !important;
+    min-height: 0 !important;
+    max-height: 78px !important;
     display: block !important;
+    align-self: end !important;
     padding: 0 !important;
     margin: 0 !important;
     border: 0 !important;
@@ -2593,6 +2596,12 @@ body[data-role="professor"] .login-password-control input:focus {
     display: none !important;
   }
 
+  .dashboard-main {
+    position: relative;
+    z-index: 0 !important;
+    min-width: 0;
+  }
+
   .dashboard-sidebar .dashboard-nav {
     position: relative !important;
     z-index: auto !important;
@@ -2600,7 +2609,8 @@ body[data-role="professor"] .login-password-control input:focus {
     bottom: 0;
     left: 0;
     width: 100%;
-    min-height: 66px;
+    height: 78px;
+    min-height: 78px;
     display: flex !important;
     flex-direction: row;
     align-items: stretch;
