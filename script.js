@@ -644,8 +644,8 @@ async function initializeStudentPushNotifications() {
     return;
   }
   button.hidden = false;
-  button.textContent = Notification.permission === 'granted' ? 'Notificações ativadas' : 'Ativar notificações';
-  button.disabled = Notification.permission === 'granted';
+  button.textContent = Notification.permission === 'granted' ? 'Gerenciar notificações' : 'Ativar notificações';
+  button.disabled = false;
   try {
     const registration = await navigator.serviceWorker.register('/service-worker.js');
     if (Notification.permission === 'granted') {
@@ -690,13 +690,25 @@ document.getElementById('enable-push-notifications')?.addEventListener('click', 
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') throw new Error('Permissão de notificações não concedida.');
     const registration = await navigator.serviceWorker.register('/service-worker.js');
-    const subscription = await registration.pushManager.subscribe({
+    const registration = await navigator.serviceWorker.register('/service-worker.js');
+    let existing = await registration.pushManager.getSubscription();
+    if (existing) {
+      await schoolApi('/api/notifications/subscriptions', { method: 'DELETE', body: { endpoint: existing.endpoint } });
+      await existing.unsubscribe();
+      button.textContent = 'Ativar notificações';
+      alert('Notificações desativadas neste dispositivo.');
+      return;
+    }
+    if (Notification.permission !== 'granted') {
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') throw new Error('Permissão de notificações não concedida.');
+    }
+    existing = await registration.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: decodePushKey(keyResult.publicKey)
     });
-    await schoolApi('/api/notifications/subscriptions', { method: 'POST', body: { subscription: subscription.toJSON() } });
-    button.textContent = 'Notificações ativadas';
-    button.disabled = true;
+    await schoolApi('/api/notifications/subscriptions', { method: 'POST', body: { subscription: existing.toJSON() } });
+    button.textContent = 'Gerenciar notificações';
     alert('Notificações ativadas neste dispositivo!');
   } catch (error) { alert(error.message || 'Não foi possível ativar as notificações.'); }
 });
