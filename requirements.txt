@@ -1,2 +1,3 @@
 psycopg[binary]==3.2.13
 pypdf>=5.0,<7
+pywebpush>=2.0,<3
