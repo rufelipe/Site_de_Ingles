@@ -4,8 +4,6 @@ self.addEventListener('push', (event) => {
   const title = data.title || 'Wiseman Academy';
   const options = {
     body: data.body || 'Você tem uma nova atualização.',
-    icon: '/icons/LogoDoApp-192.png',
-    badge: '/icons/LogoDoApp-192.png',
     data: { url: data.url || '/' },
     tag: data.tag || undefined,
     renotify: false
