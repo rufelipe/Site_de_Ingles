@@ -628,11 +628,77 @@ loginForm.addEventListener('submit', async (event) => {
       .then((resultSettings) => applyPreferences(resultSettings.settings || {}))
       .catch(() => applyPreferences({}));
     showAssignedLessons(currentStudentUsername);
+    initializeStudentPushNotifications();
     updateStudentGameProgressWidget();
     document.getElementById('dashboard-title').focus();
   } catch (error) {
     formMessage.textContent = error.message || 'Login ou senha incorretos.';
   } finally { loginButton.disabled = false; }
+});
+
+async function initializeStudentPushNotifications() {
+  const button = document.getElementById('enable-push-notifications');
+  if (!button) return;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    button.hidden = true;
+    return;
+  }
+  button.hidden = false;
+  button.textContent = Notification.permission === 'granted' ? 'Notificações ativadas' : 'Ativar notificações';
+  button.disabled = Notification.permission === 'granted';
+  try {
+    const registration = await navigator.serviceWorker.register('/service-worker.js');
+    if (Notification.permission === 'granted') {
+      const keyResult = await fetch('/api/notifications/public-key').then((response) => response.json());
+      if (!keyResult.publicKey) return;
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodePushKey(keyResult.publicKey)
+      });
+      await schoolApi('/api/notifications/subscriptions', { method: 'POST', body: { subscription: subscription.toJSON() } });
+    }
+    const inbox = await schoolApi('/api/notifications/inbox').catch(() => ({ notifications: [] }));
+    const unread = (inbox.notifications || []).filter((item) => !item.read_at);
+    if (unread.length) showStudentNotificationToast(unread[0]);
+  } catch (error) {
+    console.warn('Push notification initialization failed:', error);
+  }
+}
+function decodePushKey(value) {
+  const padding = '='.repeat((4 - value.length % 4) % 4);
+  const raw = atob((value + padding).replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(raw, (char) => char.charCodeAt(0));
+}
+function showStudentNotificationToast(item) {
+  const toast = document.createElement('button');
+  toast.type = 'button';
+  toast.className = 'student-notification-toast';
+  toast.innerHTML = '<strong></strong><span></span>';
+  toast.querySelector('strong').textContent = item.title || 'Nova notificação';
+  toast.querySelector('span').textContent = item.body || '';
+  toast.addEventListener('click', () => { window.location.href = item.target_url || '/'; });
+  document.body.appendChild(toast);
+  window.setTimeout(() => toast.remove(), 10000);
+}
+document.getElementById('enable-push-notifications')?.addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  try {
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) throw new Error('Este navegador não oferece suporte a notificações push.');
+    const keyResult = await fetch('/api/notifications/public-key').then((response) => response.json());
+    if (!keyResult.publicKey) throw new Error('O servidor ainda precisa configurar as chaves VAPID para ativar notificações.');
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') throw new Error('Permissão de notificações não concedida.');
+    const registration = await navigator.serviceWorker.register('/service-worker.js');
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: decodePushKey(keyResult.publicKey)
+    });
+    await schoolApi('/api/notifications/subscriptions', { method: 'POST', body: { subscription: subscription.toJSON() } });
+    button.textContent = 'Notificações ativadas';
+    button.disabled = true;
+    alert('Notificações ativadas neste dispositivo!');
+  } catch (error) { alert(error.message || 'Não foi possível ativar as notificações.'); }
 });
 
 function refreshAvatarPreview() {
