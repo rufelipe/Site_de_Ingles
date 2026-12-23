@@ -771,16 +771,29 @@ def create_user_notification(db, user_id, notification_type, title, body, target
         VALUES(%s,%s,%s,%s,%s,%s,%s)""",
         (notification_id, user_id, notification_type, title[:120], body[:500], safe_url, created_by))
     vapid_private = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
-    vapid_subject = os.environ.get("VAPID_CLAIMS_SUBJECT", "mailto:admin@example.com").strip()
-    if not vapid_private:
+    vapid_subject = os.environ.get("VAPID_CLAIMS_SUBJECT", "").strip()
+    if not vapid_private or not vapid_subject:
         return notification_id
+    # Render recebe o conteúdo PEM como variável de ambiente; pywebpush também aceita
+    # a representação DER codificada em base64url.
+    if "-----BEGIN" in vapid_private:
+        from cryptography.hazmat.primitives import serialization
+        private_object = serialization.load_pem_private_key(vapid_private.encode("utf-8"), password=None)
+        private_der = private_object.private_bytes(
+            encoding=serialization.Encoding.DER,
+            format=serialization.PrivateFormat.PKCS8,
+            encryption_algorithm=serialization.NoEncryption()
+        )
+        vapid_private_for_push = base64.urlsafe_b64encode(private_der).decode("ascii").rstrip("=")
+    else:
+        vapid_private_for_push = vapid_private
     subscriptions = db.execute("SELECT id,endpoint,subscription FROM push_subscriptions WHERE user_id=%s", (user_id,)).fetchall()
     for item in subscriptions:
         try:
             from pywebpush import webpush
             webpush(subscription_info=json.loads(item["subscription"]),
                     data=json.dumps({"title": title[:120], "body": body[:500], "url": safe_url}, ensure_ascii=False),
-                    vapid_private_key=vapid_private.encode('utf-8'),
+                    vapid_private_key=vapid_private_for_push,
                     vapid_claims={"sub": vapid_subject})
         except Exception as error:
             status = getattr(getattr(error, "response", None), "status_code", None)
