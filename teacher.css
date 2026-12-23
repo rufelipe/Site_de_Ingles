@@ -288,3 +288,21 @@ body[data-view="teacher"] { color-scheme:dark; background:#08070b; }
 .teacher-logo-card { margin-top: 16px; }
 .teacher-logo-card .teacher-field { display: grid; gap: 8px; max-width: 560px; }
 .teacher-logo-card input[type="file"] { display: block; width: 100%; padding: 10px; border: 1px solid #e9e2f0; border-radius: 9px; background: #faf9fc; }
+
+
+/* Central de notificações do professor */
+.teacher-notification-compose { margin-bottom:16px; }
+.teacher-notification-audience { display:grid; gap:10px; padding:14px; border:1px solid var(--teacher-border); border-radius:12px; }
+.teacher-notification-audience-buttons { display:flex; gap:9px; }
+.teacher-notification-audience-buttons .teacher-button { min-width:110px; }
+.teacher-notification-students[hidden] { display:none!important; }
+.teacher-notification-student-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; max-height:220px; overflow:auto; padding:10px; border:1px solid var(--teacher-border); border-radius:10px; }
+.teacher-notification-student-list label { display:flex; align-items:center; gap:8px; padding:7px; border-radius:7px; color:var(--teacher-text); font-size:12px; }
+.teacher-notification-student-list input { accent-color:var(--teacher-accent); }
+.teacher-notification-history { display:grid; gap:0; max-height:420px; overflow:auto; }
+.teacher-notification-history-row { padding:13px 0; border-bottom:1px solid var(--teacher-border); }
+.teacher-notification-history-row:last-child { border-bottom:0; }
+.teacher-notification-history-row strong { color:var(--teacher-text); }
+.teacher-notification-history-row p { margin:5px 0; color:var(--teacher-muted); font-size:13px; white-space:pre-wrap; }
+.teacher-notification-history-row small { color:var(--teacher-muted); font-size:10px; }
+@media(max-width:600px){.teacher-notification-student-list{grid-template-columns:1fr}.teacher-notification-audience-buttons{display:grid;grid-template-columns:1fr 1fr}}
