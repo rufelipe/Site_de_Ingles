@@ -690,7 +690,6 @@ document.getElementById('enable-push-notifications')?.addEventListener('click', 
     const permission = await Notification.requestPermission();
     if (permission !== 'granted') throw new Error('Permissão de notificações não concedida.');
     const registration = await navigator.serviceWorker.register('/service-worker.js');
-    const registration = await navigator.serviceWorker.register('/service-worker.js');
     let existing = await registration.pushManager.getSubscription();
     if (existing) {
       await schoolApi('/api/notifications/subscriptions', { method: 'DELETE', body: { endpoint: existing.endpoint } });
