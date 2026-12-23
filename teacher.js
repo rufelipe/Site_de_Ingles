@@ -11,6 +11,8 @@
   let listeningRecorder = null;
   let lessonHistory = [];
   let feedback = [];
+  let notificationHistory = [];
+  let notificationAudience = 'general';
   let tab = 'overview';
   let selectedStudent = '';
   let selectedGamesStudent = '';
@@ -30,6 +32,7 @@
       schoolApi('/api/lesson-library')
     ];
     if (isAdmin()) requests.push(schoolApi('/api/feedback'));
+    requests.push(schoolApi('/api/notifications').catch(() => ({ notifications: [] })));
     const results = await Promise.all(requests);
     const [userData, lessonData, libraryData] = results;
     users = userData.users || [];
@@ -37,6 +40,7 @@
     lessonHistory = lessonData.history || [];
     libraryLessons = libraryData.lessons || [];
     if (isAdmin()) feedback = results[4]?.feedback || [];
+    notificationHistory = results[isAdmin() ? 5 : 3]?.notifications || [];
   }
 
   function showTeacherPortal(user) {
@@ -62,7 +66,7 @@
   function render() {
     const students = users.filter((user) => user.role === 'student');
     const teachers = users.filter((user) => user.role === 'teacher');
-    const tabs = [['overview', 'Visão geral', true], ['students', 'Alunos', can('students') || can('lessons') || can('reports')], ['lessons', 'Lições', can('lessons')], ['games', 'Jogos', can('lessons')], ['animation', 'Animação', true], ['reports', 'Resultados', can('reports')], ['feedback', `Feedbacks${feedback.length ? ` (${feedback.length})` : ''}`, isAdmin()], ['team', 'Professores', isAdmin()], ['profile', 'Meu perfil', true]].filter((item) => item[2]);
+    const tabs = [['overview', 'Visão geral', true], ['students', 'Alunos', can('students') || can('lessons') || can('reports')], ['lessons', 'Lições', can('lessons')], ['games', 'Jogos', can('lessons')], ['animation', 'Animação', true], ['notifications', 'Notificações', true], ['reports, 'Resultados', can('reports')], ['feedback', `Feedbacks${feedback.length ? ` (${feedback.length})` : ''}`, isAdmin()], ['team', 'Professores', isAdmin()], ['profile', 'Meu perfil', true]].filter((item) => item[2]);
     if (!tabs.some((item) => item[0] === tab)) tab = 'overview';
     portal.innerHTML = `<div class="teacher-shell"><header class="teacher-header"><div class="teacher-brand"><span class="teacher-brand-mark">E</span><span>English School <small>· Gestão escolar</small></span></div><div class="teacher-header-actions"><span class="teacher-user-chip">${esc(currentUser.name)}</span><button class="teacher-button secondary" data-action="logout">Sair</button></div></header>
       <nav class="teacher-tabs" aria-label="Seções do painel">${tabs.map(([key, label]) => `<button class="teacher-tab ${tab === key ? 'active' : ''}" data-tab="${key}">${label}</button>`).join('')}</nav><section class="teacher-view" id="teacher-view">${view(students, teachers)}</section><p class="teacher-storage-note">Os dados são salvos no banco de dados do servidor.</p></div>`;
@@ -120,6 +124,11 @@
     $('[data-action="save-profile"]', portal)?.addEventListener('submit', saveProfile);
     $('[data-action="upload-loading-animation"]', portal)?.addEventListener('change', saveLoadingAnimation);
     $('[data-action="upload-school-logo"]', portal)?.addEventListener('change', saveSchoolLogo);
+    portal.querySelectorAll('[data-notification-audience]').forEach((button) => button.addEventListener('click', () => {
+      notificationAudience = button.dataset.notificationAudience;
+      render();
+    }));
+    $('[data-action="send-notification"]', portal)?.addEventListener('submit', sendNotification);
     if (tab === 'games' && selectedGamesLesson) loadGamesEditor(selectedGamesLesson);
 
   }
@@ -166,6 +175,20 @@
       <label data-game-panel="crossword" class="teacher-field teacher-game-panel" hidden>Palavras cruzadas — de 3 a 20 palavras<textarea name="gameCrossword" rows="8" placeholder="APPLE - A round fruit that can be red or green&#10;HOUSE - A place where people live&#10;WATER - Something we drink every day"></textarea><small>Uma palavra por linha, no formato: PALAVRA - DICA. Cadastre de 3 a 20 palavras e escreva a dica manualmente em inglês.</small></label>
       </div></div><div class="teacher-save-bottom"><button class="teacher-button teacher-game-save-button" type="submit"><span aria-hidden="true">✓</span> Salvar</button></div></form></article>` : '<p class="teacher-empty">Cadastre uma lição na aba Lições para começar a preparar os jogos.</p>'}`;
     }
+    if (tab === 'notifications') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">COMUNICAÇÃO COM OS ALUNOS</p><h1 class="teacher-heading">Notificações</h1><p class="teacher-muted">Envie avisos gerais, mensagens individuais ou publique a Palavra do Dia.</p></div></div>
+      <article class="teacher-card teacher-notification-compose"><form class="teacher-form" data-action="send-notification">
+        <label class="teacher-field">Tipo de publicação<select name="type"><option value="notice">Aviso</option><option value="word_of_day">Palavra do Dia</option></select></label>
+        <label class="teacher-field">Título<input name="title" maxlength="120" required placeholder="Ex.: Nova atividade disponível"></label>
+        <label class="teacher-field teacher-field-full">Mensagem<textarea name="body" rows="4" maxlength="500" required placeholder="Escreva a mensagem que aparecerá na notificação..."></textarea></label>
+        <div class="teacher-notification-audience teacher-field-full"><strong>Quem receberá?</strong><div class="teacher-notification-audience-buttons">
+          <button type="button" class="teacher-button ${notificationAudience === 'general' ? '' : 'secondary'}" data-notification-audience="general">Geral</button>
+          <button type="button" class="teacher-button ${notificationAudience === 'individual' ? '' : 'secondary'}" data-notification-audience="individual">Individual</button>
+        </div><input type="hidden" name="audience" value="${notificationAudience}">
+        <div class="teacher-notification-students" ${notificationAudience === 'individual' ? '' : 'hidden'}><p class="teacher-muted">Selecione os alunos que receberão esta publicação:</p><div class="teacher-notification-student-list">${students.filter((student) => student.active).map((student) => `<label><input type="checkbox" name="studentIds" value="${esc(student.id)}"><span>${esc(student.name)} · ${esc(student.username)}</span></label>`).join('') || '<p class="teacher-empty">Nenhum aluno ativo cadastrado.</p>'}</div></div></div>
+        <label class="teacher-field">Ao clicar, abrir<select name="targetUrl"><option value="/">Página inicial</option><option value="/#assigned-lessons-section">Minhas lições</option><option value="/jogos/index.html">Jogos</option></select></label>
+        <div class="teacher-save-bottom teacher-field-full"><button class="teacher-button" type="submit">Enviar notificação</button></div>
+      </form></article>
+      <article class="teacher-card"><h2>Histórico de publicações</h2>${notificationHistory.length ? `<div class="teacher-notification-history">${notificationHistory.map((item) => `<div class="teacher-notification-history-row"><div><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>${esc(item.notification_type === 'word_of_day' ? 'Palavra do Dia' : item.notification_type === 'lesson' ? 'Lição' : item.notification_type === 'game' ? 'Jogos' : 'Aviso')} · ${esc(item.student_name || '')} · ${esc(item.created_at || '')}</small></div></div>`).join('')}</div>` : '<p class="teacher-empty">Nenhuma notificação enviada ainda.</p>'}</article>`;
     if (tab === 'animation') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PERSONALIZAÇÃO DA EXPERIÊNCIA</p><h1 class="teacher-heading">Animação e identidade visual</h1><p class="teacher-muted">Escolha a animação de carregamento e o logo que aparecerá na tela inicial dos alunos.</p></div></div>
       <article class="teacher-card"><h2>Escolher animação de carregamento</h2><label class="teacher-field">Arquivo GIF ou vídeo<input data-action="upload-loading-animation" type="file" accept="image/gif,.gif,video/mp4,.mp4,video/webm,.webm"><small>GIF de até 5 MB ou vídeo MP4/WebM de até 15 MB e 20 segundos. Ao selecionar, ele já será aplicado, sem biblioteca e sem salvar no banco de dados.</small></label><p class="teacher-muted">A animação fica ativa na memória do servidor até uma reinicialização ou novo deploy do Render.</p></article>
       <article class="teacher-card teacher-logo-card"><h2>Logo da escola</h2><p class="teacher-muted">Escolha a imagem que substituirá o quadrado roxo e o texto “English School” na tela de entrada.</p><label class="teacher-field">Arquivo do logo<input data-action="upload-school-logo" type="file" accept="image/png,.png,image/jpeg,.jpg,.jpeg,image/webp,.webp"><small>PNG, JPG ou WebP de até 3 MB. O logo será aplicado automaticamente, sem biblioteca e sem banco de dados.</small></label><p class="teacher-muted">O logo fica ativo na memória do servidor até uma reinicialização ou novo deploy do Render. Você pode escolher outro arquivo a qualquer momento para substituí-lo.</p></article>`;
@@ -511,6 +534,26 @@
       currentUser.username = values.username; alert('Perfil atualizado.');
     } catch (error) { alert(error.message); }
   }
+  async function sendNotification(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = new FormData(form);
+    const audience = notificationAudience;
+    const studentIds = values.getAll('studentIds');
+    try {
+      if (audience === 'individual' && !studentIds.length) throw new Error('Selecione pelo menos um aluno.');
+      const result = await schoolApi('/api/notifications', { method: 'POST', body: {
+        type: values.get('type'), title: values.get('title'), body: values.get('body'),
+        audience, studentIds, targetUrl: values.get('targetUrl')
+      }});
+      alert('Notificação enviada para ' + result.sent + ' aluno(s).');
+      notificationAudience = 'general';
+      await refresh();
+      tab = 'notifications';
+      render();
+    } catch (error) { alert(error.message); }
+  }
+
   async function saveLoadingAnimation(event) {
     const file = event.target.files?.[0];
     if (!file) return;
