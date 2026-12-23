@@ -293,7 +293,7 @@ body[data-view="teacher"] { color-scheme:dark; background:#08070b; }
 /* Central de notificações do professor */
 .teacher-notification-compose { margin-bottom:16px; }
 .teacher-notification-audience { display:grid; gap:10px; padding:14px; border:1px solid var(--teacher-border); border-radius:12px; }
-.teacher-notification-audience-buttons { display:flex; gap:9px; }
+.teacher-notification-audience-buttons { display:flex; justify-content:flex-end; gap:9px; }
 .teacher-notification-audience-buttons .teacher-button { min-width:110px; }
 .teacher-notification-students[hidden] { display:none!important; }
 .teacher-notification-student-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; max-height:220px; overflow:auto; padding:10px; border:1px solid var(--teacher-border); border-radius:10px; }
