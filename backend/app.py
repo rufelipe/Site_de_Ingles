@@ -780,7 +780,7 @@ def create_user_notification(db, user_id, notification_type, title, body, target
             from pywebpush import webpush
             webpush(subscription_info=json.loads(item["subscription"]),
                     data=json.dumps({"title": title[:120], "body": body[:500], "url": safe_url}, ensure_ascii=False),
-                    vapid_private_key=vapid_private,
+                    vapid_private_key=vapid_private.encode('utf-8'),
                     vapid_claims={"sub": vapid_subject})
         except Exception as error:
             status = getattr(getattr(error, "response", None), "status_code", None)
