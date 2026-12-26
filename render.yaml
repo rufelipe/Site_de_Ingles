@@ -16,6 +16,7 @@ services:
     name: english-school-daily-word
     runtime: python
     schedule: "0 3 * * *"
+    plan: starter
     buildCommand: pip install -r requirements.txt
     startCommand: python backend/daily_word_job.py
     envVars:
