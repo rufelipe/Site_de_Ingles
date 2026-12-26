@@ -676,55 +676,77 @@ async function subscribeStudentPush(registration) {
 }
 function updateStudentNotificationSettings(enabled, message = '') {
   if (notificationToggle) {
-    notificationToggle.setAttribute('aria-pressed', String(enabled));
-    notificationToggle.textContent = enabled ? 'Desativar notificações' : 'Ativar notificações';
+    notificationToggle.setAttribute('aria-checked', String(enabled));
+    notificationToggle.setAttribute('aria-label', enabled ? 'Notificações ligadas' : 'Notificações desligadas');
+    notificationToggle.textContent = enabled ? 'Ligado' : 'Desligado';
     notificationToggle.classList.toggle('is-enabled', enabled);
   }
   if (notificationSettingsStatus) {
     notificationSettingsStatus.textContent = message || (enabled
-      ? 'Notificações permitidas neste navegador.'
-      : 'Ative para receber avisos da escola neste navegador.');
+      ? 'Permissão concedida neste navegador. Você receberá avisos enquanto estiver usando o site.'
+      : 'Ative para permitir que este navegador mostre notificações da escola.');
   }
 }
 async function syncStudentNotificationToggle() {
-  const enabled = localStorage.getItem('english-school-notifications-enabled') === 'true'
-    && 'Notification' in window && Notification.permission === 'granted';
-  updateStudentNotificationSettings(enabled, Notification.permission === 'denied'
-    ? 'A permissão foi bloqueada no navegador. Altere-a nas configurações do site no navegador.'
-    : '');
+  const supported = 'Notification' in window;
+  const enabled = supported
+    && localStorage.getItem('english-school-notifications-enabled') === 'true'
+    && Notification.permission === 'granted';
+  updateStudentNotificationSettings(enabled, !supported
+    ? 'Este navegador não oferece suporte a notificações.'
+    : Notification.permission === 'denied'
+      ? 'A permissão foi bloqueada. Libere as notificações nas configurações do navegador.'
+      : '');
 }
 async function toggleStudentBrowserNotifications() {
-  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
-    updateStudentNotificationSettings(false, 'Este navegador não oferece suporte a notificações push.');
+  if (!('Notification' in window)) {
+    updateStudentNotificationSettings(false, 'Este navegador não oferece suporte a notificações.');
     return;
   }
   const currentlyEnabled = localStorage.getItem('english-school-notifications-enabled') === 'true';
   try {
     if (currentlyEnabled) {
-      const registration = await navigator.serviceWorker.getRegistration('/service-worker.js');
-      const subscription = registration ? await registration.pushManager.getSubscription() : null;
+      const registration = 'serviceWorker' in navigator
+        ? await navigator.serviceWorker.getRegistration('/service-worker.js')
+        : null;
+      const subscription = registration && 'pushManager' in registration
+        ? await registration.pushManager.getSubscription()
+        : null;
       if (subscription) {
-        await schoolApi('/api/notifications/subscriptions', { method: 'DELETE', body: { endpoint: subscription.endpoint } });
-        await subscription.unsubscribe();
+        try { await schoolApi('/api/notifications/subscriptions', { method: 'DELETE', body: { endpoint: subscription.endpoint } }); }
+        finally { await subscription.unsubscribe(); }
       }
       localStorage.setItem('english-school-notifications-enabled', 'false');
-      updateStudentNotificationSettings(false, 'Notificações desativadas neste navegador.');
+      updateStudentNotificationSettings(false, 'Notificações desligadas neste navegador. A permissão do navegador continua válida, mas o site não enviará avisos.');
       return;
     }
+
+    // A solicitação nativa é disparada diretamente pelo clique do aluno.
     const permission = Notification.permission === 'default'
       ? await Notification.requestPermission()
       : Notification.permission;
     if (permission !== 'granted') {
+      localStorage.setItem('english-school-notifications-enabled', 'false');
       updateStudentNotificationSettings(false, permission === 'denied'
-        ? 'Permissão negada. Para ativar, libere as notificações nas configurações do navegador.'
-        : 'A permissão não foi concedida.');
+        ? 'Você bloqueou as notificações. Para permitir, altere a permissão nas configurações do navegador.'
+        : 'Você não concedeu a permissão para notificações.');
       return;
     }
-    const registration = await navigator.serviceWorker.register('/service-worker.js');
-    await subscribeStudentPush(registration);
+
     localStorage.setItem('english-school-notifications-enabled', 'true');
-    updateStudentNotificationSettings(true, 'Notificações ativadas com sucesso neste navegador.');
+    if ('serviceWorker' in navigator && 'PushManager' in window) {
+      try {
+        const registration = await navigator.serviceWorker.register('/service-worker.js');
+        await subscribeStudentPush(registration);
+        updateStudentNotificationSettings(true, 'Notificações ativadas neste navegador, inclusive com o site em segundo plano.');
+      } catch (pushError) {
+        updateStudentNotificationSettings(true, 'Permissão concedida. Avisos aparecerão enquanto o site estiver aberto; notificações com o site fechado dependem da configuração de envio push da escola.');
+      }
+    } else {
+      updateStudentNotificationSettings(true, 'Permissão concedida. As notificações serão exibidas enquanto o site estiver aberto.');
+    }
   } catch (error) {
+    localStorage.setItem('english-school-notifications-enabled', 'false');
     updateStudentNotificationSettings(false, error.message || 'Não foi possível ativar as notificações agora.');
   }
 }
