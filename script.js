@@ -259,9 +259,7 @@ function applyPreferences(preferences) {
   } else {
     document.body.style.removeProperty('--dashboard-background-image');
   }
-  const selectedBackground = preferences.background === 'photo' && !savedBackgroundPhoto
-    ? 'default'
-    : preferences.background || 'default';
+  const selectedBackground = preferences.background === 'galaxy' ? 'galaxy' : 'default';
   document.body.dataset.background = selectedBackground;
   savedAvatar = typeof preferences.avatar === 'string' ? preferences.avatar : '';
   savedAvatarStyle = { ...defaultAvatarStyle, ...(preferences.avatarStyle || {}) };
