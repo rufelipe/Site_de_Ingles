@@ -3007,3 +3007,22 @@ body[data-theme="dark"] .dashboard-sidebar .profile-settings-button:hover {
 @media(max-width:700px) {
   .notification-setting-group .notification-toggle-button { width: 100%; }
 }
+
+
+/* Palavra do Dia: palavra em destaque moderado e conteúdo explicativo legível. */
+.notice-board-header h2 { letter-spacing: .025em; }
+.notice-slide.is-word-of-day h3 {
+  font-size: clamp(16px, 1.65vw, 19px);
+  line-height: 1.25;
+  margin-bottom: 9px;
+  font-weight: 800;
+}
+.notice-slide.is-word-of-day > p:last-child {
+  white-space: pre-line;
+  max-width: 900px;
+  font-size: 12px;
+  line-height: 1.7;
+}
+.notice-slide.is-word-of-day .notice-type {
+  margin-bottom: 5px;
+}
