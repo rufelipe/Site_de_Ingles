@@ -3052,3 +3052,8 @@ body[data-theme="dark"] .dashboard-sidebar .profile-settings-button:hover {
   font-size: 12px;
   line-height: 1.55;
 }
+
+
+/* Identidade visual fixa da Wiseman Academy na tela de login. */
+.login-school-logo{display:block;width:min(100%,460px);height:auto;max-height:170px;object-fit:contain;object-position:left center;margin:0 0 4px;}
+@media(max-width:700px){.login-school-logo{width:min(100%,380px);max-height:140px;margin-inline:auto;}}
