@@ -3048,3 +3048,189 @@ body[data-theme="dark"] .dashboard-sidebar .profile-settings-button:hover {
 /* Identidade visual fixa da Wiseman Academy na tela de login. */
 .login-school-logo{display:block;width:min(100%,460px);height:auto;max-height:170px;object-fit:contain;object-position:left center;margin:0 0 4px;}
 @media(max-width:700px){.login-school-logo{width:min(100%,380px);max-height:140px;margin-inline:auto;}}
+
+
+/* Identidade Wiseman: branco, roxo e laranja — modo escuro permanente. */
+:root {
+  color-scheme: dark;
+  --wiseman-bg: #17131f;
+  --wiseman-surface: #211b2c;
+  --wiseman-surface-raised: #2b2238;
+  --wiseman-border: #443653;
+  --wiseman-purple: #9b68d8;
+  --wiseman-purple-light: #c5a3ef;
+  --wiseman-orange: #f29a38;
+  --wiseman-white: #fffaf5;
+}
+body {
+  color-scheme: dark;
+  background: var(--wiseman-bg);
+  color: var(--wiseman-white);
+}
+body:not([data-view="dashboard"]) .login-page {
+  background: var(--wiseman-surface);
+  border-color: var(--wiseman-border);
+  box-shadow: 0 24px 70px #08050f99;
+}
+.login-page .welcome-panel {
+  color: #fffaf5;
+  background: linear-gradient(145deg, #352348 0%, #21182e 72%, #39213d 100%);
+}
+.login-page .welcome-copy { color: #e2d6ed; }
+.login-page .decorative-orbit { border-color: #b68be64a; }
+.login-page .floating-word {
+  border-color: #9b68d866;
+  background: #2b2238;
+  color: #fffaf5;
+}
+.login-page .form-panel { background: #211b2c; }
+.login-page .role-switch { background: #30243f; }
+.login-page .role-button { color: #d8c9e8; }
+.login-page .role-button.active {
+  background: var(--wiseman-purple);
+  color: #fff;
+  box-shadow: 0 2px 14px #9b68d84d;
+}
+.login-page .form-eyebrow { color: var(--wiseman-orange); }
+.login-page .form-content h2,
+.login-page form > label:not(.remember-option) { color: #fffaf5; }
+.login-page .form-description,
+.login-page .remember-option,
+.login-page .help-note { color: #c7bbd2; }
+.login-page form > input,
+.login-page .login-password-control input {
+  background: #17131f;
+  border-color: #59466b;
+  color: #fffaf5;
+}
+.login-page form > input::placeholder,
+.login-page .login-password-control input::placeholder { color: #a99bb5; }
+.login-page form > input:focus,
+.login-page .login-password-control input:focus {
+  border-color: var(--wiseman-purple);
+  box-shadow: 0 0 0 3px #9b68d833;
+}
+.login-page .remember-option input { accent-color: var(--wiseman-orange); }
+.login-page .submit-button {
+  background: var(--wiseman-orange);
+  color: #24172c;
+}
+.login-page .submit-button:hover { background: #ffad50; }
+.login-page .help-note a { color: var(--wiseman-purple-light); }
+.login-page .role-button:focus-visible,
+.login-page .submit-button:focus-visible,
+.login-page input:focus-visible,
+.login-page a:focus-visible { outline-color: #f29a3880; }
+
+/* O painel do aluno também usa sempre o fundo escuro da Wiseman. */
+body[data-view="dashboard"],
+body[data-view="dashboard"] .student-dashboard,
+body[data-view="dashboard"] .dashboard-main,
+body[data-view="dashboard"] .dashboard-content {
+  color-scheme: dark !important;
+  background-color: var(--wiseman-bg) !important;
+  color: var(--wiseman-white);
+}
+body[data-view="dashboard"] .dashboard-sidebar,
+body[data-view="dashboard"] .dashboard-topbar,
+body[data-view="dashboard"] .dashboard-sidebar .dashboard-nav {
+  background: var(--wiseman-surface) !important;
+  border-color: var(--wiseman-border) !important;
+  color: var(--wiseman-white);
+}
+body[data-view="dashboard"] .dashboard-nav-link,
+body[data-view="dashboard"] .dashboard-topbar p,
+body[data-view="dashboard"] .dashboard-welcome h1,
+body[data-view="dashboard"] .dashboard-welcome > div > p:last-child,
+body[data-view="dashboard"] .section-heading h2,
+body[data-view="dashboard"] .course-info h3,
+body[data-view="dashboard"] .student-lesson-heading h2,
+body[data-view="dashboard"] .dashboard-footer,
+body[data-view="dashboard"] .profile-settings-button {
+  color: var(--wiseman-white) !important;
+}
+body[data-view="dashboard"] .dashboard-nav-link:hover,
+body[data-view="dashboard"] .dashboard-nav-link.active {
+  background: #3a2b4d !important;
+  color: var(--wiseman-purple-light) !important;
+}
+body[data-view="dashboard"] .course-card,
+body[data-view="dashboard"] .assigned-lesson-card,
+body[data-view="dashboard"] .student-lesson-screen,
+body[data-view="dashboard"] .student-lesson-viewer,
+body[data-view="dashboard"] .student-lesson-notes,
+body[data-view="dashboard"] .student-notes-editor,
+body[data-view="dashboard"] .next-lesson,
+body[data-view="dashboard"] .student-activity-card,
+body[data-view="dashboard"] .activity-card,
+body[data-view="dashboard"] .game-card,
+body[data-view="dashboard"] .game-panel,
+body[data-view="dashboard"] .activity-panel,
+body[data-view="dashboard"] .student-game-screen,
+body[data-view="dashboard"] .student-game-card,
+body[data-view="dashboard"] .lesson-activity-card,
+body[data-view="dashboard"] .lesson-content-card,
+body[data-view="dashboard"] .student-content-card,
+body[data-view="dashboard"] .profile-dialog,
+body[data-view="dashboard"] .avatar-dialog,
+body[data-view="dashboard"] .feedback-dialog {
+  background: var(--wiseman-surface) !important;
+  border-color: var(--wiseman-border) !important;
+  color: var(--wiseman-white) !important;
+}
+body[data-view="dashboard"] .dashboard-sidebar .profile-settings-button,
+body[data-view="dashboard"] .assigned-lesson-file-card,
+body[data-view="dashboard"] .assigned-lesson-open,
+body[data-view="dashboard"] .student-lesson-back,
+body[data-view="dashboard"] .student-lesson-file-nav button,
+body[data-view="dashboard"] .setting-select,
+body[data-view="dashboard"] .notification-toggle-button {
+  background: var(--wiseman-surface-raised) !important;
+  border-color: var(--wiseman-border) !important;
+  color: var(--wiseman-white) !important;
+}
+body[data-view="dashboard"] .course-tags span,
+body[data-view="dashboard"] .assigned-file-preview,
+body[data-view="dashboard"] .welcome-decoration {
+  background: #3a2b4d !important;
+  color: var(--wiseman-purple-light) !important;
+}
+body[data-view="dashboard"] .course-action,
+body[data-view="dashboard"] .dashboard-primary-link,
+body[data-view="dashboard"] .save-settings,
+body[data-view="dashboard"] .student-lesson-open,
+body[data-view="dashboard"] .notification-toggle-button.is-enabled {
+  background: var(--wiseman-orange) !important;
+  border-color: var(--wiseman-orange) !important;
+  color: #24172c !important;
+}
+body[data-view="dashboard"] .dashboard-eyebrow,
+body[data-view="dashboard"] .course-stat,
+body[data-view="dashboard"] .student-link,
+body[data-view="dashboard"] .student-lesson-back:hover {
+  color: var(--wiseman-orange) !important;
+}
+body[data-view="dashboard"] .course-progress-track,
+body[data-view="dashboard"] .progress-track,
+body[data-view="dashboard"] .sidebar-xp-track {
+  background: #40334e !important;
+}
+body[data-view="dashboard"] .course-progress-track span,
+body[data-view="dashboard"] .progress-track span,
+body[data-view="dashboard"] .sidebar-xp-track span {
+  background: linear-gradient(90deg, var(--wiseman-purple), var(--wiseman-orange)) !important;
+}
+body[data-view="dashboard"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+body[data-view="dashboard"] textarea,
+body[data-view="dashboard"] select {
+  background: #17131f !important;
+  border-color: var(--wiseman-border) !important;
+  color: var(--wiseman-white) !important;
+}
+body[data-view="dashboard"] input[type="checkbox"],
+body[data-view="dashboard"] input[type="radio"] { accent-color: var(--wiseman-orange); }
+body[data-view="dashboard"] .student-notification-toast {
+  background: var(--wiseman-surface) !important;
+  border-color: var(--wiseman-border) !important;
+  color: var(--wiseman-white) !important;
+}
