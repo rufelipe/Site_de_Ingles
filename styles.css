@@ -3009,10 +3009,27 @@ body[data-theme="dark"] .dashboard-sidebar .profile-settings-button:hover {
 }
 
 
-/* Palavra do Dia: palavra em destaque moderado e conteúdo explicativo legível. */
-.notice-board-header h2 { letter-spacing: .025em; }
+/* Palavra do Dia: título e palavra centralizados, com hierarquia de tamanho consistente. */
+.notice-board-header {
+  position: relative;
+  justify-content: center;
+}
+.notice-board-header > div {
+  text-align: center;
+}
+.notice-board-header h2 {
+  letter-spacing: .025em;
+  text-align: center;
+}
+.notice-board-header .notice-board-mark {
+  position: absolute;
+  right: 0;
+}
+.notice-slide.is-word-of-day {
+  text-align: center;
+}
 .notice-slide.is-word-of-day h3 {
-  font-size: clamp(16px, 1.65vw, 19px);
+  font-size: clamp(15px, calc(2.2vw - 5px), 21px);
   line-height: 1.25;
   margin-bottom: 9px;
   font-weight: 800;
@@ -3020,6 +3037,8 @@ body[data-theme="dark"] .dashboard-sidebar .profile-settings-button:hover {
 .notice-slide.is-word-of-day > p:last-child {
   white-space: pre-line;
   max-width: 900px;
+  margin-left: auto;
+  margin-right: auto;
   font-size: 12px;
   line-height: 1.7;
 }
