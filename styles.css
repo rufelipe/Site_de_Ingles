@@ -2765,7 +2765,7 @@ body[data-theme="dark"] .notification-setting-group{border-color:#393142}
 body[data-theme="dark"] .dashboard-footer strong{color:#d6b8f5}
 @media(max-width:700px){.notification-setting-group{grid-template-columns:1fr}.notification-toggle-button{width:100%}}
 @media(max-width:1024px){
-  .dashboard-sidebar>.sidebar-profile{display:block!important;position:absolute!important;top:-54px!important;right:12px!important;bottom:auto!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+  .dashboard-sidebar>.sidebar-profile{display:block!important;position:absolute!important;top:-54px!important;left:12px!important;right:auto!important;bottom:auto!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
   .dashboard-sidebar>.sidebar-profile .profile-settings-button{width:42px;height:42px;justify-content:center;padding:0;border-radius:50%;background:#fff;box-shadow:0 4px 16px #24153424}
   .dashboard-sidebar>.sidebar-profile .profile-settings-button span{display:none}
 }
