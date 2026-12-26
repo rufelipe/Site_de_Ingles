@@ -2956,3 +2956,54 @@ body[data-theme="dark"] .dashboard-sidebar .profile-settings-button:hover {
     border-color: #51445f !important;
   }
 }
+
+
+/* Controle liga/desliga das notificações do navegador. */
+.notification-setting-group .notification-toggle-button {
+  position: relative;
+  min-width: 92px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 12px 7px 34px;
+  border: 1px solid #c9c5d0;
+  border-radius: 999px;
+  background: #e9e7ed;
+  color: #625b6c;
+  font-size: 11px;
+  font-weight: 800;
+  transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+.notification-setting-group .notification-toggle-button::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px #21172c30;
+  transform: translateY(-50%);
+  transition: transform 180ms ease;
+}
+.notification-setting-group .notification-toggle-button.is-enabled {
+  padding: 7px 34px 7px 12px;
+  border-color: #6f42a5;
+  background: #7042a7;
+  color: #fff;
+}
+.notification-setting-group .notification-toggle-button.is-enabled::before {
+  left: auto;
+  right: 5px;
+  background: #fff;
+}
+.notification-setting-group .notification-toggle-button:focus-visible {
+  outline: 3px solid #a780dc80;
+  outline-offset: 3px;
+}
+@media(max-width:700px) {
+  .notification-setting-group .notification-toggle-button { width: 100%; }
+}
