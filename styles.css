@@ -2707,3 +2707,65 @@ body[data-view="dashboard"] .dashboard-hero.notice-board{min-height:245px;displa
 @keyframes student-toast-out{to{opacity:0;transform:translateX(18px)}}
 @media(max-width:640px){body[data-view="dashboard"] .dashboard-hero.notice-board{min-height:225px;padding:21px 20px 16px;gap:10px}.notice-carousel{min-height:100px}.student-notification-stack{right:12px;bottom:12px;width:calc(100vw - 24px)}}
 @media(prefers-reduced-motion:reduce){.notice-slide.notice-exit,.notice-slide.notice-enter,.student-notification-toast,.student-notification-toast.is-leaving{animation:none}}
+
+
+/* Configurações simplificadas do aluno e alternância claro/escuro. */
+.profile-settings-button{width:100%;display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid #e9e1f1;border-radius:11px;background:#fff;color:#51465e;font:inherit;font-size:12px;font-weight:750;cursor:pointer;text-align:left}
+.profile-settings-button:hover{background:#f4eff9;color:#7042a7;border-color:#d9c8ec}
+.profile-settings-button svg{width:20px;height:20px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.student-settings-body{display:grid;gap:18px}
+.student-setting-group{display:grid;gap:8px}
+.student-setting-group .setting-label{margin:0}
+.notification-setting-group{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding-top:15px;border-top:1px solid #eeeaf3}
+.notification-setting-group strong{font-size:13px;color:#393345}
+.notification-setting-group .settings-note{margin:5px 0 0}
+.notification-toggle-button{min-height:38px;padding:8px 12px;border:1px solid #d8c9ed;border-radius:9px;background:#fff;color:#7042a7;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+.notification-toggle-button.is-enabled{background:#f1eafb;border-color:#c9b2e4}
+body[data-theme="dark"] .dashboard-main{background-color:#15131d;color:#eee8f5}
+body[data-theme="dark"] .dashboard-topbar{background:#211d2a;border-color:#393142}
+body[data-theme="dark"] .dashboard-topbar p,
+body[data-theme="dark"] .dashboard-welcome h1,
+body[data-theme="dark"] .dashboard-welcome>div>p:last-child,
+body[data-theme="dark"] .section-heading h2,
+body[data-theme="dark"] .next-lesson h2,
+body[data-theme="dark"] .dashboard-footer{color:#eee8f5}
+body[data-theme="dark"] .course-card,
+body[data-theme="dark"] .assigned-lesson-card,
+body[data-theme="dark"] .student-lesson-screen,
+body[data-theme="dark"] .student-lesson-viewer,
+body[data-theme="dark"] .student-lesson-notes,
+body[data-theme="dark"] .student-notes-editor,
+body[data-theme="dark"] .next-lesson{background:#211d2a;border-color:#393142;color:#eee8f5}
+body[data-theme="dark"] .course-info h3,
+body[data-theme="dark"] .assigned-lesson-card-heading h3,
+body[data-theme="dark"] .student-lesson-heading h2,
+body[data-theme="dark"] .student-file-name,
+body[data-theme="dark"] .student-lesson-notes label{color:#eee8f5}
+body[data-theme="dark"] .dashboard-sidebar{background:#211d2a;border-color:#393142}
+body[data-theme="dark"] .dashboard-brand,
+body[data-theme="dark"] .dashboard-nav-link,
+body[data-theme="dark"] .profile-settings-button,
+body[data-theme="dark"] .profile-details{color:#eee8f5}
+body[data-theme="dark"] .dashboard-nav-link:hover,
+body[data-theme="dark"] .dashboard-nav-link.active,
+body[data-theme="dark"] .profile-settings-button{background:#30283c}
+body[data-theme="dark"] .sidebar-xp-card{background:#292333;border-color:#393142}
+body[data-theme="dark"] .sidebar-xp-name,
+body[data-theme="dark"] .sidebar-xp-foot{color:#c9bed5}
+body[data-theme="dark"] .dashboard-sidebar .dashboard-nav{background:#211d2a;border-color:#393142}
+body[data-theme="dark"] .dashboard-topbar .logout-button.topbar-logout{background:#292333;border-color:#393142;color:#eee8f5}
+body[data-theme="dark"] .profile-dialog{background:#211d2a;color:#eee8f5;border-color:#393142}
+body[data-theme="dark"] .profile-dialog .dialog-header,
+body[data-theme="dark"] .profile-dialog .dialog-actions{border-color:#393142}
+body[data-theme="dark"] .profile-dialog .dialog-header h2,
+body[data-theme="dark"] .notification-setting-group strong{color:#eee8f5}
+body[data-theme="dark"] .setting-select,
+body[data-theme="dark"] .notification-toggle-button{background:#292333;color:#eee8f5;border-color:#51445f}
+body[data-theme="dark"] .notification-setting-group{border-color:#393142}
+body[data-theme="dark"] .dashboard-footer strong{color:#d6b8f5}
+@media(max-width:700px){.notification-setting-group{grid-template-columns:1fr}.notification-toggle-button{width:100%}}
+@media(max-width:1024px){
+  .dashboard-sidebar>.sidebar-profile{display:block!important;position:absolute!important;top:-54px!important;right:12px!important;bottom:auto!important;width:auto!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}
+  .dashboard-sidebar>.sidebar-profile .profile-settings-button{width:42px;height:42px;justify-content:center;padding:0;border-radius:50%;background:#fff;box-shadow:0 4px 16px #24153424}
+  .dashboard-sidebar>.sidebar-profile .profile-settings-button span{display:none}
+}
