@@ -39,34 +39,8 @@ const feedbackForm = document.getElementById('feedback-form');
 const feedbackMessage = document.getElementById('feedback-message');
 const feedbackStatus = document.getElementById('feedback-status');
 
-async function loadSchoolLogo() {
-  try {
-    const response = await fetch('/api/branding/logo', { credentials: 'same-origin' });
-    if (!response.ok) return;
-    const result = await response.json();
-    if (result.logo?.data) applySchoolLogo(result.logo.data);
-  } catch (error) {
-    console.warn('Não foi possível carregar o logo da escola.', error);
-  }
-}
-function applySchoolLogo(dataUrl) {
-  const mark = document.getElementById('school-brand-mark');
-  const identity = mark?.closest('.brand-identity');
-  if (!mark || !identity || !dataUrl) return;
-  let image = mark.querySelector('.school-logo-image');
-  if (!image) {
-    mark.textContent = '';
-    image = document.createElement('img');
-    image.className = 'school-logo-image';
-    image.alt = 'Logo da escola';
-    mark.appendChild(image);
-  }
-  image.src = dataUrl;
-  mark.classList.add('has-school-logo');
-  identity.classList.add('has-school-logo');
-}
-window.applySchoolLogo = applySchoolLogo;
-loadSchoolLogo();
+// A marca Wiseman é fixa no código. Não carregar nem substituir via API/banco de dados.
+
 
 let selectedRole = 'aluno';
 let currentStudentUsername = '';
