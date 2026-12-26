@@ -175,9 +175,9 @@
       <label data-game-panel="crossword" class="teacher-field teacher-game-panel" hidden>Palavras cruzadas — de 3 a 20 palavras<textarea name="gameCrossword" rows="8" placeholder="APPLE - A round fruit that can be red or green&#10;HOUSE - A place where people live&#10;WATER - Something we drink every day"></textarea><small>Uma palavra por linha, no formato: PALAVRA - DICA. Cadastre de 3 a 20 palavras e escreva a dica manualmente em inglês.</small></label>
       </div></div><div class="teacher-save-bottom"><button class="teacher-button teacher-game-save-button" type="submit"><span aria-hidden="true">✓</span> Salvar</button></div></form></article>` : '<p class="teacher-empty">Cadastre uma lição na aba Lições para começar a preparar os jogos.</p>'}`;
     }
-    if (tab === 'notifications') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">COMUNICAÇÃO COM OS ALUNOS</p><h1 class="teacher-heading">Notificações</h1><p class="teacher-muted">Envie avisos gerais, mensagens individuais ou publique a Palavra do Dia.</p></div></div>
+    if (tab === 'notifications') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">COMUNICAÇÃO COM OS ALUNOS</p><h1 class="teacher-heading">Notificações</h1><p class="teacher-muted">Envie avisos gerais ou mensagens individuais. A Palavra do Dia será gerada automaticamente todos os dias.</p></div></div>
       <article class="teacher-card teacher-notification-compose"><form class="teacher-form" data-action="send-notification">
-        <label class="teacher-field">Tipo de publicação<select name="type"><option value="notice">Aviso</option><option value="word_of_day">Palavra do Dia</option></select></label>
+        <input type="hidden" name="type" value="notice">
         <label class="teacher-field">Título<input name="title" maxlength="120" required placeholder="Ex.: Nova atividade disponível"></label>
         <label class="teacher-field teacher-field-full">Mensagem<textarea name="body" rows="4" maxlength="500" required placeholder="Escreva a mensagem que aparecerá na notificação..."></textarea></label>
         <div class="teacher-notification-audience teacher-field-full"><strong>Quem receberá?</strong><div class="teacher-notification-audience-buttons">
