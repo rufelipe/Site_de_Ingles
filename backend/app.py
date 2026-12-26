@@ -266,10 +266,23 @@ def initialize():
         db.execute("ALTER TABLE game_attempts ADD COLUMN IF NOT EXISTS question_id TEXT NOT NULL DEFAULT ''")
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_idx ON users (LOWER(username))")
         existing = db.execute("SELECT id FROM users WHERE LOWER(username) = LOWER(%s)", (username,)).fetchone()
-        if not existing:
-            db.execute("INSERT INTO users(id,username,name,role,password_hash,permissions) VALUES(%s,%s,%s,%s,%s,%s)", (
-                uuid.uuid4().hex, username, username, "admin", hash_password(password), json.dumps(["students", "lessons", "reports", "feedback", "team"])
-            ))
+        admin_password_hash = hash_password(password)
+        admin_permissions = json.dumps(["students", "lessons", "reports", "feedback", "team"])
+        if existing:
+            # Mantém o mesmo administrador e sincroniza as credenciais configuradas no Render.
+            # A busca sem diferenciar maiúsculas/minúsculas evita criar contas duplicadas.
+            db.execute(
+                """UPDATE users
+                   SET username=%s, role='admin', password_hash=%s, permissions=%s
+                   WHERE id=%s""",
+                (username, admin_password_hash, admin_permissions, existing["id"])
+            )
+        else:
+            db.execute(
+                """INSERT INTO users(id,username,name,role,password_hash,permissions)
+                   VALUES(%s,%s,%s,%s,%s,%s)""",
+                (uuid.uuid4().hex, username, username, "admin", admin_password_hash, admin_permissions)
+            )
 
 
 def extract_attachment_text(name, mime_type, content):
