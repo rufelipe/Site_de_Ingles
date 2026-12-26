@@ -3009,7 +3009,7 @@ body[data-theme="dark"] .dashboard-sidebar .profile-settings-button:hover {
 }
 
 
-/* Palavra do Dia: título e palavra centralizados, com hierarquia de tamanho consistente. */
+/* Painel com estrutura visual única para Palavra do Dia, avisos e felicitações. */
 .notice-board-header {
   position: relative;
   justify-content: center;
@@ -3025,23 +3025,30 @@ body[data-theme="dark"] .dashboard-sidebar .profile-settings-button:hover {
   position: absolute;
   right: 0;
 }
-.notice-slide.is-word-of-day {
+.notice-slide {
+  width: 100%;
   text-align: center;
+}
+.notice-slide .notice-type {
+  min-height: 11px;
+  margin: 0 0 5px;
+}
+.notice-slide h3 {
+  margin: 0 0 9px;
+  color: #fff;
+  font-size: clamp(17px, 2vw, 22px);
+  line-height: 1.25;
+  font-weight: 800;
 }
 .notice-slide.is-word-of-day h3 {
   font-size: clamp(15px, calc(2.2vw - 5px), 21px);
-  line-height: 1.25;
-  margin-bottom: 9px;
-  font-weight: 800;
 }
-.notice-slide.is-word-of-day > p:last-child {
+.notice-slide > p:last-child {
   white-space: pre-line;
   max-width: 760px;
   margin: 0;
   text-align: left;
+  color: #f4edfb;
   font-size: 12px;
   line-height: 1.55;
-}
-.notice-slide.is-word-of-day .notice-type {
-  margin-bottom: 5px;
 }
