@@ -306,3 +306,140 @@ body[data-view="teacher"] { color-scheme:dark; background:#08070b; }
 .teacher-notification-history-row p { margin:5px 0; color:var(--teacher-muted); font-size:13px; white-space:pre-wrap; }
 .teacher-notification-history-row small { color:var(--teacher-muted); font-size:10px; }
 @media(max-width:600px){.teacher-notification-student-list{grid-template-columns:1fr}.teacher-notification-audience-buttons{display:grid;grid-template-columns:1fr 1fr}}
+
+
+/* Wiseman Academy — painel do professor permanentemente escuro. */
+:root {
+  --teacher-bg: #17131f;
+  --teacher-surface: #211b2c;
+  --teacher-surface-raised: #2b2238;
+  --teacher-border: #443653;
+  --teacher-text: #fffaf5;
+  --teacher-muted: #c2b5ce;
+  --teacher-accent: #9b68d8;
+  --teacher-orange: #f29a38;
+}
+body[data-view="teacher"] {
+  color-scheme: dark;
+  background: var(--teacher-bg) !important;
+}
+body[data-view="teacher"] .teacher-portal,
+body[data-view="teacher"] .learner-portal {
+  background: var(--teacher-bg) !important;
+  color: var(--teacher-text) !important;
+}
+body[data-view="teacher"] .teacher-card,
+body[data-view="teacher"] .teacher-table-wrap,
+body[data-view="teacher"] .teacher-assign-single,
+body[data-view="teacher"] .teacher-lesson,
+body[data-view="teacher"] .teacher-game-fields,
+body[data-view="teacher"] .teacher-pdf-row,
+body[data-view="teacher"] .teacher-library-scroll,
+body[data-view="teacher"] .teacher-student-menu-button,
+body[data-view="teacher"] .teacher-notification-audience,
+body[data-view="teacher"] .teacher-notification-student-list,
+body[data-view="teacher"] .teacher-game-nav,
+body[data-view="teacher"] .teacher-recommendation {
+  background: var(--teacher-surface) !important;
+  border-color: var(--teacher-border) !important;
+  color: var(--teacher-text) !important;
+  box-shadow: none;
+}
+body[data-view="teacher"] .teacher-heading,
+body[data-view="teacher"] .teacher-card h2,
+body[data-view="teacher"] .teacher-card h3,
+body[data-view="teacher"] .teacher-card strong,
+body[data-view="teacher"] .teacher-assigned-heading h3,
+body[data-view="teacher"] .teacher-managed-lesson-title strong,
+body[data-view="teacher"] .teacher-notification-history-row strong,
+body[data-view="teacher"] .teacher-field,
+body[data-view="teacher"] .teacher-release-check {
+  color: var(--teacher-text) !important;
+}
+body[data-view="teacher"] .teacher-muted,
+body[data-view="teacher"] .teacher-field small,
+body[data-view="teacher"] .teacher-table td,
+body[data-view="teacher"] .teacher-table th,
+body[data-view="teacher"] .teacher-notification-history-row p,
+body[data-view="teacher"] .teacher-notification-history-row small,
+body[data-view="teacher"] .teacher-managed-lesson-title small {
+  color: var(--teacher-muted) !important;
+}
+body[data-view="teacher"] .teacher-table th {
+  background: var(--teacher-surface-raised) !important;
+}
+body[data-view="teacher"] .teacher-table td,
+body[data-view="teacher"] .teacher-table th,
+body[data-view="teacher"] .teacher-tabs,
+body[data-view="teacher"] .teacher-release-row,
+body[data-view="teacher"] .teacher-animation-row {
+  border-color: var(--teacher-border) !important;
+}
+body[data-view="teacher"] .teacher-field input,
+body[data-view="teacher"] .teacher-field select,
+body[data-view="teacher"] .teacher-field textarea,
+body[data-view="teacher"] .teacher-search,
+body[data-view="teacher"] .teacher-logo-card input[type="file"] {
+  background: #17131f !important;
+  border-color: var(--teacher-border) !important;
+  color: var(--teacher-text) !important;
+}
+body[data-view="teacher"] .teacher-field input::placeholder,
+body[data-view="teacher"] .teacher-field textarea::placeholder,
+body[data-view="teacher"] .teacher-search::placeholder { color: #a99bb5; }
+body[data-view="teacher"] .teacher-button,
+body[data-view="teacher"] .teacher-tab.active,
+body[data-view="teacher"] .teacher-save-bottom .teacher-button {
+  background: var(--teacher-purple, #9b68d8) !important;
+  border-color: var(--teacher-accent) !important;
+  color: #fff !important;
+}
+body[data-view="teacher"] .teacher-button.secondary,
+body[data-view="teacher"] .teacher-tab,
+body[data-view="teacher"] .teacher-game-nav button,
+body[data-view="teacher"] .teacher-student-menu-button {
+  background: var(--teacher-surface-raised) !important;
+  border-color: var(--teacher-border) !important;
+  color: var(--teacher-text) !important;
+}
+body[data-view="teacher"] .teacher-tab.active,
+body[data-view="teacher"] .teacher-game-nav button.active,
+body[data-view="teacher"] .teacher-student-menu-button.active {
+  background: #49345f !important;
+  border-color: var(--teacher-accent) !important;
+  color: #e6d2ff !important;
+}
+body[data-view="teacher"] .teacher-button.danger {
+  background: #48232e !important;
+  border-color: #754052 !important;
+  color: #ffc0ca !important;
+}
+body[data-view="teacher"] .teacher-stat,
+body[data-view="teacher"] .teacher-chart-value,
+body[data-view="teacher"] .teacher-animation-active {
+  color: var(--teacher-orange) !important;
+}
+body[data-view="teacher"] .teacher-progress { background: #40334e !important; }
+body[data-view="teacher"] .teacher-progress span,
+body[data-view="teacher"] .teacher-chart-bar {
+  background: linear-gradient(180deg, #f29a38, #9b68d8) !important;
+}
+body[data-view="teacher"] .teacher-library-row,
+body[data-view="teacher"] .teacher-library-row > strong {
+  color: var(--teacher-text) !important;
+}
+body[data-view="teacher"] .teacher-library-row { border-color: var(--teacher-border) !important; }
+body[data-view="teacher"] .teacher-icon-button {
+  background: #39294b !important;
+  border-color: #76549a !important;
+  color: #e6d2ff !important;
+}
+body[data-view="teacher"] .teacher-icon-button.delete {
+  background: #48232e !important;
+  border-color: #754052 !important;
+  color: #ffc0ca !important;
+}
+body[data-view="teacher"] .teacher-text-danger { color: #ff9eac !important; }
+body[data-view="teacher"] .teacher-recommendation {
+  border-left-color: var(--teacher-orange) !important;
+}
