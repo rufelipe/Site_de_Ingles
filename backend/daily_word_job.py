@@ -113,16 +113,15 @@ def publish_brazilian_holiday_notice(db, today):
         "sobre a data comemorativa brasileira: " + holiday_name + ". "
         "Escreva em português brasileiro, com felicitação ou reflexão respeitosa conforme a ocasião. "
         "Não invente fatos históricos, não faça propaganda e não mencione que foi escrita por IA. "
-        "Retorne somente JSON válido com as chaves title e body. "
-        "title deve ser um título curto e bonito relacionado à data; body deve ter de 2 a 4 frases."
+        "Retorne somente JSON válido com a chave body, contendo de 2 a 4 frases."
     )
     try:
         generated = app.gemini_json_response(
             [{"text": prompt}], temperature=0.7, max_tokens=250, timeout=25
         )
-        title = str(generated.get("title", "")).strip()[:120]
+        title = holiday_name[:120]
         body = str(generated.get("body", "")).strip()[:2500]
-        if not title or not body:
+        if not body:
             raise ValueError("A IA retornou um aviso incompleto.")
     except Exception as error:
         print("Não foi possível gerar o texto comemorativo com IA; usando mensagem padrão:", repr(error))
