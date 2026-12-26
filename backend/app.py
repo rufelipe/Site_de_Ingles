@@ -11,6 +11,7 @@ import secrets
 import psycopg
 from psycopg.rows import dict_row
 import time
+from datetime import date
 import uuid
 import zipfile
 import xml.etree.ElementTree as ET
@@ -114,6 +115,7 @@ def initialize():
         for statement in schema.split(";"):
             if statement.strip():
                 db.execute(statement)
+        db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_number INTEGER NOT NULL DEFAULT 0")
@@ -783,7 +785,7 @@ def check_password(password, stored):
 def user_json(row):
     return {"id": row["id"], "username": row["username"], "name": row["name"], "role": row["role"],
             "active": bool(row["active"]), "permissions": json.loads(row["permissions"]),
-            "cpf": row["cpf"], "level": row["level"], "created_at": row["created_at"]}
+            "cpf": row["cpf"], "level": row["level"], "birth_date": row["birth_date"], "created_at": row["created_at"]}
 
 
 def create_user_notification(db, user_id, notification_type, title, body, target_url="/", created_by=""):
@@ -1499,13 +1501,19 @@ class AppHandler(BaseHTTPRequestHandler):
                 if role == "teacher" and user["role"] != "admin":
                     return self.send_json(403, {"error": "Somente o administrador pode cadastrar professores."})
                 password_valid = len(password) == 6 if role == "student" else len(password) >= 8
+                birth_date = str(data.get("birth_date", "")).strip()
+                if role == "student":
+                    try:
+                        date.fromisoformat(birth_date)
+                    except ValueError:
+                        return self.send_json(400, {"error": "Informe uma data de nascimento válida para o aluno."})
                 if len(username) < 3 or not password_valid or not name or role not in ("student", "teacher"):
                     message = "A senha do aluno deve ter exatamente 6 caracteres." if role == "student" else "A senha do professor deve ter ao menos 8 caracteres."
                     return self.send_json(400, {"error": "Informe nome e usuário válido. " + message})
                 new_id = uuid.uuid4().hex
                 try:
-                    db.execute("INSERT INTO users(id,username,name,role,password_hash,permissions,cpf,level) VALUES(%s,%s,%s,%s,%s,%s,%s,%s)",
-                               (new_id, username, name, role, hash_password(password), json.dumps(data.get("permissions", [])), str(data.get("cpf", "")).strip(), str(data.get("level", "")).strip()))
+                    db.execute("INSERT INTO users(id,username,name,role,password_hash,permissions,cpf,level,birth_date) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                               (new_id, username, name, role, hash_password(password), json.dumps(data.get("permissions", [])), str(data.get("cpf", "")).strip(), str(data.get("level", "")).strip(), birth_date))
                 except psycopg.IntegrityError:
                     return self.send_json(409, {"error": "Este nome de usuário já está cadastrado."})
                 return self.send_json(201, {"user": user_json(db.execute("SELECT * FROM users WHERE id=%s", (new_id,)).fetchone())})
@@ -1523,10 +1531,16 @@ class AppHandler(BaseHTTPRequestHandler):
                     return self.send_json(200, {"ok": True})
                 data = self.json_body()
                 fields, values = [], []
-                for key in ("name", "username", "active", "cpf", "level"):
+                for key in ("name", "username", "active", "cpf", "level", "birth_date"):
                     if key in data:
+                        value = str(data[key]).strip()
+                        if key == "birth_date" and target["role"] == "student":
+                            try:
+                                date.fromisoformat(value)
+                            except ValueError:
+                                return self.send_json(400, {"error": "Informe uma data de nascimento válida."})
                         fields.append(key + "=%s")
-                        values.append(int(bool(data[key])) if key == "active" else str(data[key]).strip())
+                        values.append(int(bool(data[key])) if key == "active" else value)
                 if data.get("password"):
                     new_password = str(data["password"])
                     valid_password = len(new_password) == 6 if target["role"] == "student" else len(new_password) >= 8
