@@ -192,6 +192,8 @@ def main():
         publish_student_birthday_greetings(db, today)
         # O aviso comemorativo é processado mesmo quando a Palavra do Dia já existe.
         publish_brazilian_holiday_notice(db, today)
+        # Confirma felicitações e avisos antes da geração da palavra, que pode falhar por indisponibilidade da IA.
+        db.commit()
 
         today_text = today.isoformat()
         existing = db.execute(
