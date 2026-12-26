@@ -761,10 +761,11 @@ function showStudentNotificationToast(item) {
   if (!stack) { stack = document.createElement('div'); stack.className = 'student-notification-stack'; stack.setAttribute('aria-label', 'Novas notificações'); document.body.appendChild(stack); }
   const toast = document.createElement('button');
   toast.type = 'button'; toast.className = 'student-notification-toast'; toast.innerHTML = '<strong></strong><span></span>';
-  toast.querySelector('strong').textContent = item.notification_type === 'word_of_day' ? 'PALAVRA DO DIA' : (item.title || 'Nova notificação');
+  const isBirthday = item.notification_type === 'birthday';
+  toast.querySelector('strong').textContent = item.notification_type === 'word_of_day' ? 'PALAVRA DO DIA' : (isBirthday ? 'FELIZ ANIVERSÁRIO' : (item.title || 'Nova notificação'));
   toast.querySelector('span').textContent = item.notification_type === 'word_of_day' ? `Palavra: ${item.title || ''}\n${item.body || ''}` : (item.body || '');
   if (localStorage.getItem('english-school-notifications-enabled') === 'true' && 'Notification' in window && Notification.permission === 'granted') {
-    try { new Notification(item.notification_type === 'word_of_day' ? 'PALAVRA DO DIA' : (item.title || 'English School'), { body: item.notification_type === 'word_of_day' ? `Palavra: ${item.title || ''}\n${item.body || ''}` : (item.body || ''), icon: '/favicon.ico' }); } catch { /* In-page toast remains available. */ }
+    try { new Notification(item.notification_type === 'word_of_day' ? 'PALAVRA DO DIA' : (isBirthday ? 'FELIZ ANIVERSÁRIO' : (item.title || 'Wiseman')),  { body: item.notification_type === 'word_of_day' ? `Palavra: ${item.title || ''}\n${item.body || ''}` : (item.body || ''), icon: '/favicon.ico' }); } catch { /* In-page toast remains available. */ }
   }
   toast.addEventListener('click', () => { window.location.href = item.target_url || '/'; });
   stack.appendChild(toast);
@@ -775,7 +776,7 @@ function renderStudentNotice(index, animate = true) {
   if (!slide || !dots || !counter) return;
   const items = studentNoticeItems;
   if (!items.length) {
-    document.getElementById('student-notice-type').textContent = 'ENGLISH SCHOOL';
+    document.getElementById('student-notice-type').textContent = 'WISEMAN';
     document.getElementById('student-notice-title').textContent = 'Nenhum aviso por enquanto';
     document.getElementById('student-notice-body').textContent = 'Quando houver novidades, elas aparecerão aqui.';
     dots.replaceChildren(); counter.textContent = '0 avisos'; return;
@@ -783,13 +784,14 @@ function renderStudentNotice(index, animate = true) {
   studentNoticeIndex = (index + items.length) % items.length;
   const item = items[studentNoticeIndex];
   const isWordOfDay = item.notification_type === 'word_of_day';
+  const isBirthday = item.notification_type === 'birthday';
   slide.classList.toggle('is-word-of-day', isWordOfDay);
   slide.classList.toggle('is-school-notice', !isWordOfDay);
   const update = () => {
     const heading = document.getElementById('student-notice-heading');
     const eyebrow = document.getElementById('student-notice-eyebrow');
-    if (heading) heading.textContent = isWordOfDay ? 'PALAVRA DO DIA' : 'AVISO';
-    if (eyebrow) eyebrow.textContent = isWordOfDay ? 'VOCABULÁRIO DIÁRIO' : 'DATAS E COMUNICADOS';
+    if (heading) heading.textContent = isWordOfDay ? 'PALAVRA DO DIA' : (isBirthday ? 'FELIZ ANIVERSÁRIO' : 'AVISO');
+    if (eyebrow) eyebrow.textContent = isWordOfDay ? 'VOCABULÁRIO DIÁRIO' : (isBirthday ? 'UMA MENSAGEM ESPECIAL DA WISEMAN' : 'DATAS E COMUNICADOS');
     document.getElementById('student-notice-type').textContent = isWordOfDay ? 'APRENDA UMA PALAVRA NOVA' : '';
     document.getElementById('student-notice-title').textContent = item.title || 'Aviso';
     document.getElementById('student-notice-body').textContent = item.body || '';
@@ -815,7 +817,7 @@ function restartStudentNoticeTimer() {
 async function refreshStudentNoticeBoard(initial = false) {
   try {
     const inbox = await schoolApi('/api/notifications/inbox'), notifications = inbox.notifications || [];
-    studentNoticeItems = notifications.filter((item) => item.notification_type === 'notice' || item.notification_type === 'word_of_day');
+    studentNoticeItems = notifications.filter((item) => item.notification_type === 'notice' || item.notification_type === 'word_of_day' || item.notification_type === 'birthday');
     renderStudentNotice(Math.min(studentNoticeIndex, Math.max(0, studentNoticeItems.length - 1)), !initial);
     restartStudentNoticeTimer();
     notifications.slice().reverse().forEach((item) => {
