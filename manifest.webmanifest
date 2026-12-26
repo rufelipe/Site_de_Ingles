@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Wiseman Academy",
+  "short_name": "Wiseman",
+  "description": "Sua jornada de aprendizado de inglês.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f5f7ff",
+  "icons": [
+    {
+      "src": "/assets/wiseman-app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
