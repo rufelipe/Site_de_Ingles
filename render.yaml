@@ -11,3 +11,19 @@ services:
         sync: false
       - key: SCHOOL_ADMIN_PASSWORD
         sync: false
+
+  - type: cron
+    name: english-school-daily-word
+    runtime: python
+    schedule: "0 3 * * *"
+    buildCommand: pip install -r requirements.txt
+    startCommand: python backend/daily_word_job.py
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_CLAIMS_SUBJECT
+        sync: false
