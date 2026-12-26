@@ -985,15 +985,15 @@ class AppHandler(BaseHTTPRequestHandler):
                 if user["role"] != "student":
                     return self.send_json(403, {"error": "Área exclusiva do aluno."})
                 current_day = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 60 * 60))
-                daily_word = db.execute("SELECT word,pronunciation,translation,meaning,usage_context,example_sentence,example_translation,curiosities FROM daily_words WHERE word_date=%s", (current_day,)).fetchone()
+                daily_word = db.execute("SELECT word,pronunciation,part_of_speech,translation,meaning,usage_context,example_sentence,example_translation,curiosities FROM daily_words WHERE word_date=%s", (current_day,)).fetchone()
                 if daily_word:
                     daily_body = (
-                        f"Pronúncia: {daily_word['pronunciation']} · {daily_word['part_of_speech'] if 'part_of_speech' in daily_word else ''}\\n"
-                        f"Significado: {daily_word['meaning']}\\n"
-                        f"Tradução: {daily_word['translation']}\\n"
-                        f"Quando usar: {daily_word['usage_context']}\\n"
-                        f"Exemplo: {daily_word['example_sentence']}\\n"
-                        f"Tradução: {daily_word['example_translation']}\\n"
+                        f"Pronúncia: {daily_word['pronunciation']} · {daily_word['part_of_speech'] if 'part_of_speech' in daily_word else ''}\n"
+                        f"Significado: {daily_word['meaning']}\n"
+                        f"Tradução: {daily_word['translation']}\n"
+                        f"Quando usar: {daily_word['usage_context']}\n"
+                        f"Exemplo: {daily_word['example_sentence']}\n"
+                        f"Tradução: {daily_word['example_translation']}\n"
                         f"Curiosidade: {daily_word['curiosities']}"
                     )
                     existing_word_notice = db.execute("SELECT id FROM notifications WHERE user_id=%s AND notification_type='word_of_day' AND created_at::date=CURRENT_DATE LIMIT 1", (user["id"],)).fetchone()
