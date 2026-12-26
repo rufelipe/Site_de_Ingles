@@ -740,9 +740,9 @@ function showStudentNotificationToast(item) {
   const toast = document.createElement('button');
   toast.type = 'button'; toast.className = 'student-notification-toast'; toast.innerHTML = '<strong></strong><span></span>';
   toast.querySelector('strong').textContent = item.notification_type === 'word_of_day' ? 'PALAVRA DO DIA' : (item.title || 'Nova notificação');
-  toast.querySelector('span').textContent = item.body || '';
+  toast.querySelector('span').textContent = item.notification_type === 'word_of_day' ? `Palavra: ${item.title || ''}\n${item.body || ''}` : (item.body || '');
   if (localStorage.getItem('english-school-notifications-enabled') === 'true' && 'Notification' in window && Notification.permission === 'granted') {
-    try { new Notification(item.notification_type === 'word_of_day' ? 'PALAVRA DO DIA' : (item.title || 'English School'), { body: item.notification_type === 'word_of_day' ? `${item.title || ''}\\n${item.body || ''}` : (item.body || ''), icon: '/favicon.ico' }); } catch { /* In-page toast remains available. */ }
+    try { new Notification(item.notification_type === 'word_of_day' ? 'PALAVRA DO DIA' : (item.title || 'English School'), { body: item.notification_type === 'word_of_day' ? `Palavra: ${item.title || ''}\n${item.body || ''}` : (item.body || ''), icon: '/favicon.ico' }); } catch { /* In-page toast remains available. */ }
   }
   toast.addEventListener('click', () => { window.location.href = item.target_url || '/'; });
   stack.appendChild(toast);
