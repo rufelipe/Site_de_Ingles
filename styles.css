@@ -3234,3 +3234,188 @@ body[data-view="dashboard"] .student-notification-toast {
   border-color: var(--wiseman-border) !important;
   color: var(--wiseman-white) !important;
 }
+
+
+/* Ajuste de predominância: branco no login e na área do aluno.
+   O painel do professor permanece permanentemente escuro. */
+:root {
+  --wiseman-white: #ffffff;
+  --wiseman-page: #ffffff;
+  --wiseman-purple: #7042a7;
+  --wiseman-purple-light: #8b5fc0;
+  --wiseman-orange: #f29a38;
+}
+body:not([data-view="teacher"]) {
+  color-scheme: light;
+  background: #ffffff !important;
+  color: #33283d;
+}
+body:not([data-view="teacher"]) .login-page {
+  background: #ffffff !important;
+  border-color: #eadff3 !important;
+  box-shadow: 0 22px 65px #3a235015 !important;
+}
+body:not([data-view="teacher"]) .login-page .welcome-panel {
+  background: #ffffff !important;
+  color: #33283d !important;
+  border-right: 1px solid #eee5f5;
+}
+body:not([data-view="teacher"]) .login-page .welcome-copy,
+body:not([data-view="teacher"]) .login-page .form-description,
+body:not([data-view="teacher"]) .login-page .remember-option,
+body:not([data-view="teacher"]) .login-page .help-note {
+  color: #6f6379 !important;
+}
+body:not([data-view="teacher"]) .login-page .floating-word {
+  background: #fbf8fe !important;
+  border-color: #e7d9f3 !important;
+  color: #7042a7 !important;
+}
+body:not([data-view="teacher"]) .login-page .form-panel,
+body:not([data-view="teacher"]) .login-page .form-content {
+  background: #ffffff !important;
+}
+body:not([data-view="teacher"]) .login-page .form-content h2,
+body:not([data-view="teacher"]) .login-page form > label:not(.remember-option) {
+  color: #33283d !important;
+}
+body:not([data-view="teacher"]) .login-page .form-eyebrow {
+  color: #7042a7 !important;
+}
+body:not([data-view="teacher"]) .login-page .role-switch {
+  background: #f5effa !important;
+}
+body:not([data-view="teacher"]) .login-page .role-button { color: #665574 !important; }
+body:not([data-view="teacher"]) .login-page .role-button.active {
+  background: #7042a7 !important;
+  color: #ffffff !important;
+}
+body:not([data-view="teacher"]) .login-page form > input,
+body:not([data-view="teacher"]) .login-page .login-password-control input {
+  background: #ffffff !important;
+  border-color: #dfd2e9 !important;
+  color: #33283d !important;
+}
+body:not([data-view="teacher"]) .login-page form > input::placeholder,
+body:not([data-view="teacher"]) .login-page .login-password-control input::placeholder {
+  color: #95899e !important;
+}
+body:not([data-view="teacher"]) .login-page .submit-button {
+  background: #f29a38 !important;
+  color: #2f203a !important;
+}
+
+/* Área do aluno: branco como base, roxo nos elementos de navegação
+   e laranja nas ações e nos indicadores de progresso. */
+body[data-view="dashboard"],
+body[data-view="dashboard"] .student-dashboard,
+body[data-view="dashboard"] .dashboard-main,
+body[data-view="dashboard"] .dashboard-content {
+  color-scheme: light !important;
+  background: #ffffff !important;
+  color: #33283d !important;
+}
+body[data-view="dashboard"] .dashboard-sidebar,
+body[data-view="dashboard"] .dashboard-topbar,
+body[data-view="dashboard"] .dashboard-sidebar .dashboard-nav {
+  background: #ffffff !important;
+  border-color: #eadff3 !important;
+  color: #33283d !important;
+}
+body[data-view="dashboard"] .dashboard-nav-link,
+body[data-view="dashboard"] .dashboard-topbar p,
+body[data-view="dashboard"] .dashboard-welcome h1,
+body[data-view="dashboard"] .dashboard-welcome > div > p:last-child,
+body[data-view="dashboard"] .section-heading h2,
+body[data-view="dashboard"] .course-info h3,
+body[data-view="dashboard"] .student-lesson-heading h2,
+body[data-view="dashboard"] .dashboard-footer,
+body[data-view="dashboard"] .profile-settings-button {
+  color: #40334c !important;
+}
+body[data-view="dashboard"] .dashboard-nav-link:hover,
+body[data-view="dashboard"] .dashboard-nav-link.active {
+  background: #f2eafa !important;
+  color: #7042a7 !important;
+}
+body[data-view="dashboard"] .course-card,
+body[data-view="dashboard"] .assigned-lesson-card,
+body[data-view="dashboard"] .student-lesson-screen,
+body[data-view="dashboard"] .student-lesson-viewer,
+body[data-view="dashboard"] .student-lesson-notes,
+body[data-view="dashboard"] .student-notes-editor,
+body[data-view="dashboard"] .next-lesson,
+body[data-view="dashboard"] .student-activity-card,
+body[data-view="dashboard"] .activity-card,
+body[data-view="dashboard"] .game-card,
+body[data-view="dashboard"] .game-panel,
+body[data-view="dashboard"] .activity-panel,
+body[data-view="dashboard"] .student-game-screen,
+body[data-view="dashboard"] .student-game-card,
+body[data-view="dashboard"] .lesson-activity-card,
+body[data-view="dashboard"] .lesson-content-card,
+body[data-view="dashboard"] .student-content-card,
+body[data-view="dashboard"] .profile-dialog,
+body[data-view="dashboard"] .avatar-dialog,
+body[data-view="dashboard"] .feedback-dialog {
+  background: #ffffff !important;
+  border-color: #eadff3 !important;
+  color: #33283d !important;
+  box-shadow: 0 8px 24px #39264b0d !important;
+}
+body[data-view="dashboard"] .dashboard-sidebar .profile-settings-button,
+body[data-view="dashboard"] .assigned-lesson-file-card,
+body[data-view="dashboard"] .assigned-lesson-open,
+body[data-view="dashboard"] .student-lesson-back,
+body[data-view="dashboard"] .student-lesson-file-nav button,
+body[data-view="dashboard"] .setting-select,
+body[data-view="dashboard"] .notification-toggle-button {
+  background: #fbf9fd !important;
+  border-color: #e5d9ee !important;
+  color: #493858 !important;
+}
+body[data-view="dashboard"] .course-tags span,
+body[data-view="dashboard"] .assigned-file-preview,
+body[data-view="dashboard"] .welcome-decoration {
+  background: #f2eafa !important;
+  color: #7042a7 !important;
+}
+body[data-view="dashboard"] .course-action,
+body[data-view="dashboard"] .dashboard-primary-link,
+body[data-view="dashboard"] .save-settings,
+body[data-view="dashboard"] .student-lesson-open,
+body[data-view="dashboard"] .notification-toggle-button.is-enabled {
+  background: #f29a38 !important;
+  border-color: #f29a38 !important;
+  color: #33283d !important;
+}
+body[data-view="dashboard"] .dashboard-eyebrow,
+body[data-view="dashboard"] .course-stat,
+body[data-view="dashboard"] .student-link {
+  color: #7042a7 !important;
+}
+body[data-view="dashboard"] .course-progress-track,
+body[data-view="dashboard"] .progress-track,
+body[data-view="dashboard"] .sidebar-xp-track {
+  background: #eee6f4 !important;
+}
+body[data-view="dashboard"] .course-progress-track span,
+body[data-view="dashboard"] .progress-track span,
+body[data-view="dashboard"] .sidebar-xp-track span {
+  background: linear-gradient(90deg, #7042a7, #f29a38) !important;
+}
+body[data-view="dashboard"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+body[data-view="dashboard"] textarea,
+body[data-view="dashboard"] select {
+  background: #ffffff !important;
+  border-color: #dfd2e9 !important;
+  color: #33283d !important;
+}
+body[data-view="dashboard"] input::placeholder,
+body[data-view="dashboard"] textarea::placeholder { color: #95899e !important; }
+body[data-view="dashboard"] .student-notification-toast {
+  background: #ffffff !important;
+  border-color: #eadff3 !important;
+  color: #33283d !important;
+  box-shadow: 0 12px 40px #21172c18 !important;
+}
