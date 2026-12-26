@@ -30,11 +30,131 @@ def ensure_schema(db):
     )""")
 
 
+def easter_sunday(year):
+    """Calcula o domingo de Páscoa pelo calendário gregoriano."""
+    a = year % 19
+    b, c = divmod(year, 100)
+    d, e = divmod(b, 4)
+    f = (b + 8) // 25
+    g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30
+    i, k = divmod(c, 4)
+    l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451
+    month = (h + l - 7 * m + 114) // 31
+    day = (h + l - 7 * m + 114) % 31 + 1
+    from datetime import date
+    return date(year, month, day)
+
+
+def brazilian_commemorative_date(today):
+    """Datas nacionais e celebrações amplamente observadas no Brasil."""
+    from datetime import date, timedelta
+    year = today.year
+    easter = easter_sunday(year)
+
+    def second_sunday(month):
+        first = date(year, month, 1)
+        first_sunday = 1 + ((6 - first.weekday()) % 7)
+        return date(year, month, first_sunday + 7)
+
+    fixed = {
+        (1, 1): "Confraternização Universal",
+        (3, 8): "Dia Internacional da Mulher",
+        (4, 19): "Dia dos Povos Indígenas",
+        (4, 21): "Tiradentes",
+        (4, 22): "Dia da Terra",
+        (5, 1): "Dia do Trabalho",
+        (5, 13): "Abolição da Escravatura",
+        (6, 5): "Dia Mundial do Meio Ambiente",
+        (6, 12): "Dia dos Namorados",
+        (8, 11): "Dia do Estudante",
+        (9, 7): "Independência do Brasil",
+        (10, 12): "Dia das Crianças e Nossa Senhora Aparecida",
+        (10, 15): "Dia dos Professores",
+        (10, 31): "Halloween",
+        (11, 2): "Finados",
+        (11, 15): "Proclamação da República",
+        (11, 20): "Dia da Consciência Negra",
+        (12, 24): "Véspera de Natal",
+        (12, 25): "Natal",
+        (12, 31): "Véspera de Ano Novo",
+    }
+    if (today.month, today.day) in fixed:
+        return fixed[(today.month, today.day)]
+
+    movable = {
+        easter - timedelta(days=48): "Segunda-feira de Carnaval",
+        easter - timedelta(days=47): "Carnaval",
+        easter - timedelta(days=2): "Sexta-feira Santa",
+        easter: "Páscoa",
+        easter + timedelta(days=60): "Corpus Christi",
+        second_sunday(5): "Dia das Mães",
+        second_sunday(8): "Dia dos Pais",
+    }
+    return movable.get(today)
+
+
+def publish_brazilian_holiday_notice(db, today):
+    holiday_name = brazilian_commemorative_date(today)
+    if not holiday_name:
+        return
+
+    marker = "automatic-brazilian-date-" + today.isoformat()
+    already_published = db.execute(
+        "SELECT id FROM notifications WHERE created_by=%s LIMIT 1", (marker,)
+    ).fetchone()
+    if already_published:
+        print("Aviso da data comemorativa já publicado:", holiday_name)
+        return
+
+    prompt = (
+        "Crie uma mensagem curta, acolhedora e apropriada para alunos de uma escola de inglês no Brasil "
+        "sobre a data comemorativa brasileira: " + holiday_name + ". "
+        "Escreva em português brasileiro, com felicitação ou reflexão respeitosa conforme a ocasião. "
+        "Não invente fatos históricos, não faça propaganda e não mencione que foi escrita por IA. "
+        "Retorne somente JSON válido com as chaves title e body. "
+        "title deve ser um título curto e bonito relacionado à data; body deve ter de 2 a 4 frases."
+    )
+    try:
+        generated = app.gemini_json_response(
+            [{"text": prompt}], temperature=0.7, max_tokens=250, timeout=25
+        )
+        title = str(generated.get("title", "")).strip()[:120]
+        body = str(generated.get("body", "")).strip()[:2500]
+        if not title or not body:
+            raise ValueError("A IA retornou um aviso incompleto.")
+    except Exception as error:
+        print("Não foi possível gerar o texto comemorativo com IA; usando mensagem padrão:", repr(error))
+        title = holiday_name
+        body = (
+            "A English School deseja a todos um dia especial, cheio de bons momentos. "
+            "Que esta data seja uma oportunidade para celebrar, aprender e compartilhar coisas boas!"
+        )
+
+    students = db.execute(
+        "SELECT id FROM users WHERE role='student' AND active=1"
+    ).fetchall()
+    for student in students:
+        app.create_user_notification(
+            db, student["id"], "notice", title, body, "/", marker
+        )
+    print(
+        f"Aviso comemorativo publicado: {holiday_name}; notificações: {len(students)}"
+    )
+
+
 def main():
-    today = datetime.now(ZoneInfo("America/Sao_Paulo")).date().isoformat()
+    today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
     with app.connect() as db:
         ensure_schema(db)
-        existing = db.execute("SELECT word FROM daily_words WHERE word_date=%s", (today,)).fetchone()
+        # O aviso comemorativo é processado mesmo quando a Palavra do Dia já existe.
+        publish_brazilian_holiday_notice(db, today)
+
+        today_text = today.isoformat()
+        existing = db.execute(
+            "SELECT word FROM daily_words WHERE word_date=%s", (today_text,)
+        ).fetchone()
         if existing:
             print("A Palavra do Dia já foi criada:", existing["word"])
             return
@@ -75,20 +195,20 @@ def main():
                     id,word_date,word,word_normalized,translation,pronunciation,part_of_speech,
                     meaning,usage_context,example_sentence,example_translation,curiosities
                 ) VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""", (
-                    uuid.uuid4().hex, today, word, normalized, fields["translation"], fields["pronunciation"],
+                    uuid.uuid4().hex, today_text, word, normalized, fields["translation"], fields["pronunciation"],
                     fields["part_of_speech"], fields["meaning"], fields["usage_context"],
                     fields["example_sentence"], fields["example_translation"], fields["curiosities"]
                 ))
                 body = (
-                    f"Pronúncia: {fields['pronunciation']} · {fields['part_of_speech']}\n"
-                    f"Significado: {fields['meaning']}\nTradução: {fields['translation']}\n"
-                    f"Quando usar: {fields['usage_context']}\nExemplo: {fields['example_sentence']}\n"
-                    f"Tradução: {fields['example_translation']}\nCuriosidade: {fields['curiosities']}"
+                    f"Pronúncia: {fields['pronunciation']} · {fields['part_of_speech']}\\n"
+                    f"Significado: {fields['meaning']}\\nTradução: {fields['translation']}\\n"
+                    f"Quando usar: {fields['usage_context']}\\nExemplo: {fields['example_sentence']}\\n"
+                    f"Tradução: {fields['example_translation']}\\nCuriosidade: {fields['curiosities']}"
                 )
                 students = db.execute("SELECT id FROM users WHERE role='student' AND active=1").fetchall()
                 for student in students:
                     app.create_user_notification(db, student["id"], "word_of_day", word, body, "/", "automatic-daily-word")
-                print(f"Palavra do Dia publicada em {today}: {word}; notificações: {len(students)}")
+                print(f"Palavra do Dia publicada em {today_text}: {word}; notificações: {len(students)}")
                 return
             except Exception as error:
                 last_error = error
