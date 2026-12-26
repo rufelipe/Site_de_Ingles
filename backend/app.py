@@ -813,8 +813,10 @@ def create_user_notification(db, user_id, notification_type, title, body, target
     for item in subscriptions:
         try:
             from pywebpush import webpush
+            push_title = "PALAVRA DO DIA" if notification_type == "word_of_day" else title[:120]
+            push_body = (f"Palavra: {title}\\n{body}" if notification_type == "word_of_day" else body)[:2500]
             webpush(subscription_info=json.loads(item["subscription"]),
-                    data=json.dumps({"title": title[:120], "body": body[:2500], "url": safe_url}, ensure_ascii=False),
+                    data=json.dumps({"title": push_title, "body": push_body, "url": safe_url}, ensure_ascii=False),
                     vapid_private_key=vapid_private_for_push,
                     vapid_claims={"sub": vapid_subject})
         except Exception as error:
