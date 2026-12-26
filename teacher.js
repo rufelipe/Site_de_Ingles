@@ -123,7 +123,6 @@
     portal.querySelectorAll('[data-action="permissions"]').forEach((form) => form.addEventListener('submit', savePermissions));
     $('[data-action="save-profile"]', portal)?.addEventListener('submit', saveProfile);
     $('[data-action="upload-loading-animation"]', portal)?.addEventListener('change', saveLoadingAnimation);
-    $('[data-action="upload-school-logo"]', portal)?.addEventListener('change', saveSchoolLogo);
     portal.querySelectorAll('[data-notification-audience]').forEach((button) => button.addEventListener('click', () => {
       notificationAudience = button.dataset.notificationAudience;
       render();
@@ -191,7 +190,7 @@
       <article class="teacher-card"><h2>Histórico de publicações</h2>${notificationHistory.length ? `<div class="teacher-notification-history">${notificationHistory.map((item) => `<div class="teacher-notification-history-row"><div><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>${esc(item.notification_type === 'word_of_day' ? 'Palavra do Dia' : item.notification_type === 'lesson' ? 'Lição' : item.notification_type === 'game' ? 'Jogos' : 'Aviso')} · ${esc(item.student_name || '')} · ${esc(item.created_at || '')}</small></div></div>`).join('')}</div>` : '<p class="teacher-empty">Nenhuma notificação enviada ainda.</p>'}</article>`;
     if (tab === 'animation') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PERSONALIZAÇÃO DA EXPERIÊNCIA</p><h1 class="teacher-heading">Animação e identidade visual</h1><p class="teacher-muted">Escolha a animação de carregamento e o logo que aparecerá na tela inicial dos alunos.</p></div></div>
       <article class="teacher-card"><h2>Escolher animação de carregamento</h2><label class="teacher-field">Arquivo GIF ou vídeo<input data-action="upload-loading-animation" type="file" accept="image/gif,.gif,video/mp4,.mp4,video/webm,.webm"><small>GIF de até 5 MB ou vídeo MP4/WebM de até 15 MB e 20 segundos. Ao selecionar, ele já será aplicado, sem biblioteca e sem salvar no banco de dados.</small></label><p class="teacher-muted">A animação fica ativa na memória do servidor até uma reinicialização ou novo deploy do Render.</p></article>
-      <article class="teacher-card teacher-logo-card"><h2>Logo da escola</h2><p class="teacher-muted">Escolha a imagem que substituirá o quadrado roxo e o texto “English School” na tela de entrada.</p><label class="teacher-field">Arquivo do logo<input data-action="upload-school-logo" type="file" accept="image/png,.png,image/jpeg,.jpg,.jpeg,image/webp,.webp"><small>PNG, JPG ou WebP de até 3 MB. O logo será aplicado automaticamente, sem biblioteca e sem banco de dados.</small></label><p class="teacher-muted">O logo fica ativo na memória do servidor até uma reinicialização ou novo deploy do Render. Você pode escolher outro arquivo a qualquer momento para substituí-lo.</p></article>`;
+      `;
     if (tab === 'reports') {
       const studentLessons = lessons.filter((lesson) => lesson.student_id === selectedStudent);
       const completed = studentLessons.filter((lesson) => lesson.completed).length;
@@ -588,43 +587,6 @@
     finally { event.target.value = ''; }
   }
 
-
-  async function saveSchoolLogo(event) {
-    const input = event.target;
-    const file = input.files?.[0];
-    if (!file) return;
-    const extension = file.name.split('.').pop().toLowerCase();
-    const mime = file.type || ({ png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' }[extension] || '');
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(mime)) {
-      alert('Formato não aceito. Envie uma imagem PNG, JPG ou WebP.');
-      input.value = '';
-      return;
-    }
-    if (file.size > 3 * 1024 * 1024) {
-      alert('O logo deve ter até 3 MB.');
-      input.value = '';
-      return;
-    }
-    try {
-      const data = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Não foi possível ler a imagem.'));
-        reader.readAsDataURL(file);
-      });
-      const result = await schoolApi('/api/branding/logo', { method: 'POST', body: { name: file.name, type: mime, data } });
-      const appliedData = result.logo?.data || data;
-      if (typeof window.applySchoolLogo !== 'function') {
-        throw new Error('Não foi possível atualizar a tela inicial. Recarregue a página e tente novamente.');
-      }
-      window.applySchoolLogo(appliedData);
-      alert('Logo da escola aplicado com sucesso!');
-    } catch (error) {
-      alert(error.message || 'Não foi possível aplicar o logo.');
-    } finally {
-      input.value = '';
-    }
-  }
 
   async function logout() {
     try { await schoolApi('/api/auth/logout', { method: 'POST', body: {} }); } catch { /* Clear the visible session even if the network is unavailable. */ }
