@@ -3036,11 +3036,11 @@ body[data-theme="dark"] .dashboard-sidebar .profile-settings-button:hover {
 }
 .notice-slide.is-word-of-day > p:last-child {
   white-space: pre-line;
-  max-width: 900px;
-  margin-left: auto;
-  margin-right: auto;
+  max-width: 760px;
+  margin: 0;
+  text-align: left;
   font-size: 12px;
-  line-height: 1.7;
+  line-height: 1.55;
 }
 .notice-slide.is-word-of-day .notice-type {
   margin-bottom: 5px;
