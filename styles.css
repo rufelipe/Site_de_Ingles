@@ -2676,3 +2676,34 @@ body[data-role="professor"] .login-password-control input:focus {
 .student-notification-toast{position:fixed;z-index:2147483647;right:18px;top:18px;width:min(360px,calc(100vw - 36px));display:grid;gap:6px;padding:16px;border:1px solid #d9c7ef;border-radius:14px;background:#fff;color:#30253c;text-align:left;box-shadow:0 12px 40px #21172c30;cursor:pointer}
 .student-notification-toast strong{font-size:14px}
 .student-notification-toast span{font-size:12px;line-height:1.5;color:#665c70}
+
+
+/* Painel de avisos do aluno: carrossel automático da direita para a esquerda. */
+body[data-view="dashboard"] .dashboard-hero.notice-board{min-height:245px;display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:25px 30px 19px;background:linear-gradient(115deg,color-mix(in srgb,var(--student-accent) 72%,#241936),var(--student-accent))}
+.notice-board-header,.notice-board-footer{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.notice-board-header .dashboard-eyebrow{margin:0 0 4px;color:#eadcf8;font-size:10px;letter-spacing:.13em}
+.notice-board-header h2{margin:0;color:#fff;font-family:'Manrope',sans-serif;font-size:clamp(20px,2.2vw,26px);letter-spacing:-.03em}
+.notice-board-mark{display:grid;place-items:center;width:38px;height:38px;border:1px solid #ffffff55;border-radius:12px;color:#fff;font-size:20px}
+.notice-carousel{min-height:108px;overflow:hidden;display:flex;align-items:center}
+.notice-slide{width:100%}
+.notice-slide.notice-exit{animation:notice-slide-out-left 260ms ease forwards}
+.notice-slide.notice-enter{animation:notice-slide-in-right 420ms cubic-bezier(.2,.75,.25,1) both}
+.notice-type{margin:0 0 7px;color:#eadcf8;font-size:9px;font-weight:800;letter-spacing:.15em}
+.notice-slide h3{margin:0 0 7px;color:#fff;font-size:clamp(17px,2vw,22px);line-height:1.2}
+.notice-slide>p:last-child{max-width:760px;margin:0;color:#f4edfb;font-size:12px;line-height:1.55}
+.notice-board-footer{min-height:14px}
+.notice-carousel-dots{display:flex;align-items:center;gap:7px}
+.notice-dot{width:7px;height:7px;padding:0;border:0;border-radius:50%;background:#ffffff70;cursor:pointer;transition:width 180ms ease,background 180ms ease}
+.notice-dot.active{width:20px;border-radius:8px;background:#fff}
+.notice-board-footer>span{color:#f1e8fa;font-size:10px}
+.student-notification-stack{position:fixed;z-index:2147483647;right:18px;bottom:18px;width:min(360px,calc(100vw - 36px));display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.student-notification-toast{position:relative;top:auto;right:auto;width:100%;display:grid;gap:6px;padding:15px 16px;border:1px solid #d9c7ef;border-radius:14px;background:#fff;color:#30253c;text-align:left;box-shadow:0 12px 40px #21172c30;cursor:pointer;pointer-events:auto;animation:student-toast-in 300ms ease both}
+.student-notification-toast strong{font-size:14px}
+.student-notification-toast span{font-size:12px;line-height:1.5;color:#665c70}
+.student-notification-toast.is-leaving{animation:student-toast-out 250ms ease both}
+@keyframes notice-slide-in-right{from{opacity:0;transform:translateX(42px)}to{opacity:1;transform:translateX(0)}}
+@keyframes notice-slide-out-left{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(-42px)}}
+@keyframes student-toast-in{from{opacity:0;transform:translate(18px,12px)}to{opacity:1;transform:translate(0,0)}}
+@keyframes student-toast-out{to{opacity:0;transform:translateX(18px)}}
+@media(max-width:640px){body[data-view="dashboard"] .dashboard-hero.notice-board{min-height:225px;padding:21px 20px 16px;gap:10px}.notice-carousel{min-height:100px}.student-notification-stack{right:12px;bottom:12px;width:calc(100vw - 24px)}}
+@media(prefers-reduced-motion:reduce){.notice-slide.notice-exit,.notice-slide.notice-enter,.student-notification-toast,.student-notification-toast.is-leaving{animation:none}}
