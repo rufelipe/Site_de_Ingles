@@ -28,6 +28,9 @@ const avatarClothingColorInput = document.getElementById('avatar-clothing-color'
 const languageSelect = document.getElementById('language-select');
 const accentColorInput = document.getElementById('accent-color');
 const backgroundSelect = document.getElementById('background-style');
+const appearanceSelect = document.getElementById('appearance-style');
+const notificationToggle = document.getElementById('toggle-student-notifications');
+const notificationSettingsStatus = document.getElementById('notification-settings-status');
 const photoUpload = document.getElementById('photo-upload');
 const avatarUpload = document.getElementById('avatar-upload');
 const avatarElements = [document.getElementById('sidebar-avatar'), document.getElementById('welcome-avatar')];
@@ -249,6 +252,7 @@ function showAvatar(photo = savedAvatar) {
 
 function applyPreferences(preferences) {
   document.body.style.setProperty('--student-accent', preferences.color || '#8e58cc');
+  document.body.dataset.theme = preferences.appearance === 'dark' ? 'dark' : 'light';
   savedBackgroundPhoto = preferences.backgroundPhoto || '';
   if (savedBackgroundPhoto) {
     document.body.style.setProperty('--dashboard-background-image', `url("${savedBackgroundPhoto}")`);
@@ -267,7 +271,9 @@ function applyPreferences(preferences) {
   avatarClothingColorInput.value = savedAvatarStyle.clothes;
   avatarClothesSelect.value = savedAvatarStyle.outfit;
   accentColorInput.value = preferences.color || '#8e58cc';
-  backgroundSelect.value = selectedBackground;
+  backgroundSelect.value = selectedBackground === 'galaxy' ? 'galaxy' : 'default';
+  if (appearanceSelect) appearanceSelect.value = preferences.appearance === 'dark' ? 'dark' : 'light';
+  updateStudentNotificationSettings(preferences.notificationsEnabled === true);
 }
 
 try {
@@ -643,32 +649,84 @@ loginForm.addEventListener('submit', async (event) => {
 });
 
 async function initializeStudentPushNotifications() {
-  const button = document.getElementById('enable-push-notifications');
-  if (!button) return;
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-    button.hidden = true;
+    updateStudentNotificationSettings(false, 'Este navegador não oferece suporte a notificações push.');
     return;
   }
-  button.hidden = false;
-  button.textContent = Notification.permission === 'granted' ? 'Gerenciar notificações' : 'Ativar notificações';
-  button.disabled = false;
   try {
     const registration = await navigator.serviceWorker.register('/service-worker.js');
-    if (Notification.permission === 'granted') {
-      const keyResult = await fetch('/api/notifications/public-key').then((response) => response.json());
-      if (keyResult.publicKey) {
-        let subscription = await registration.pushManager.getSubscription();
-        if (!subscription) subscription = await registration.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: decodePushKey(keyResult.publicKey)
-        });
-        await schoolApi('/api/notifications/subscriptions', { method: 'POST', body: { subscription: subscription.toJSON() } });
-      }
+    if (Notification.permission === 'granted' && localStorage.getItem('english-school-notifications-enabled') === 'true') {
+      await subscribeStudentPush(registration);
     }
   } catch (error) {
     console.warn('Push notification initialization failed:', error);
   }
 }
+async function subscribeStudentPush(registration) {
+  const keyResult = await fetch('/api/notifications/public-key').then((response) => response.json());
+  if (!keyResult.publicKey) throw new Error('A escola ainda não configurou o serviço de notificações.');
+  let subscription = await registration.pushManager.getSubscription();
+  if (!subscription) subscription = await registration.pushManager.subscribe({
+    userVisibleOnly: true,
+    applicationServerKey: decodePushKey(keyResult.publicKey)
+  });
+  await schoolApi('/api/notifications/subscriptions', { method: 'POST', body: { subscription: subscription.toJSON() } });
+}
+function updateStudentNotificationSettings(enabled, message = '') {
+  if (notificationToggle) {
+    notificationToggle.setAttribute('aria-pressed', String(enabled));
+    notificationToggle.textContent = enabled ? 'Desativar notificações' : 'Ativar notificações';
+    notificationToggle.classList.toggle('is-enabled', enabled);
+  }
+  if (notificationSettingsStatus) {
+    notificationSettingsStatus.textContent = message || (enabled
+      ? 'Notificações permitidas neste navegador.'
+      : 'Ative para receber avisos da escola neste navegador.');
+  }
+}
+async function syncStudentNotificationToggle() {
+  const enabled = localStorage.getItem('english-school-notifications-enabled') === 'true'
+    && 'Notification' in window && Notification.permission === 'granted';
+  updateStudentNotificationSettings(enabled, Notification.permission === 'denied'
+    ? 'A permissão foi bloqueada no navegador. Altere-a nas configurações do site no navegador.'
+    : '');
+}
+async function toggleStudentBrowserNotifications() {
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    updateStudentNotificationSettings(false, 'Este navegador não oferece suporte a notificações push.');
+    return;
+  }
+  const currentlyEnabled = localStorage.getItem('english-school-notifications-enabled') === 'true';
+  try {
+    if (currentlyEnabled) {
+      const registration = await navigator.serviceWorker.getRegistration('/service-worker.js');
+      const subscription = registration ? await registration.pushManager.getSubscription() : null;
+      if (subscription) {
+        await schoolApi('/api/notifications/subscriptions', { method: 'DELETE', body: { endpoint: subscription.endpoint } });
+        await subscription.unsubscribe();
+      }
+      localStorage.setItem('english-school-notifications-enabled', 'false');
+      updateStudentNotificationSettings(false, 'Notificações desativadas neste navegador.');
+      return;
+    }
+    const permission = Notification.permission === 'default'
+      ? await Notification.requestPermission()
+      : Notification.permission;
+    if (permission !== 'granted') {
+      updateStudentNotificationSettings(false, permission === 'denied'
+        ? 'Permissão negada. Para ativar, libere as notificações nas configurações do navegador.'
+        : 'A permissão não foi concedida.');
+      return;
+    }
+    const registration = await navigator.serviceWorker.register('/service-worker.js');
+    await subscribeStudentPush(registration);
+    localStorage.setItem('english-school-notifications-enabled', 'true');
+    updateStudentNotificationSettings(true, 'Notificações ativadas com sucesso neste navegador.');
+  } catch (error) {
+    updateStudentNotificationSettings(false, error.message || 'Não foi possível ativar as notificações agora.');
+  }
+}
+notificationToggle?.addEventListener('click', toggleStudentBrowserNotifications);
 function decodePushKey(value) {
   const padding = '='.repeat((4 - value.length % 4) % 4);
   const raw = atob((value + padding).replace(/-/g, '+').replace(/_/g, '/'));
@@ -681,6 +739,9 @@ function showStudentNotificationToast(item) {
   toast.type = 'button'; toast.className = 'student-notification-toast'; toast.innerHTML = '<strong></strong><span></span>';
   toast.querySelector('strong').textContent = item.title || 'Nova notificação';
   toast.querySelector('span').textContent = item.body || '';
+  if (localStorage.getItem('english-school-notifications-enabled') === 'true' && 'Notification' in window && Notification.permission === 'granted') {
+    try { new Notification(item.title || 'English School', { body: item.body || '', icon: '/favicon.ico' }); } catch { /* In-page toast remains available. */ }
+  }
   toast.addEventListener('click', () => { window.location.href = item.target_url || '/'; });
   stack.appendChild(toast);
   window.setTimeout(() => { toast.classList.add('is-leaving'); window.setTimeout(() => { toast.remove(); if (!stack.children.length) stack.remove(); }, 250); }, 10000);
@@ -843,21 +904,25 @@ avatarDialog.addEventListener('click', (event) => {
   if (event.target === avatarDialog) avatarDialog.close();
 });
 
-document.querySelector('.profile-settings-button').addEventListener('click', () => {
+document.getElementById('open-profile-settings').addEventListener('click', () => {
   pendingAvatar = savedAvatar;
   pendingBackgroundPhoto = savedBackgroundPhoto;
   photoUpload.value = '';
-  backgroundSelect.value = document.body.dataset.background || 'default';
+  backgroundSelect.value = document.body.dataset.background === 'galaxy' ? 'galaxy' : 'default';
+  appearanceSelect.value = document.body.dataset.theme === 'dark' ? 'dark' : 'light';
+  syncStudentNotificationToggle();
   profileDialog.showModal();
 });
 
 document.getElementById('save-profile-settings').addEventListener('click', async () => {
   const preferences = {
     color: accentColorInput.value,
+    appearance: appearanceSelect.value,
     background: backgroundSelect.value,
     avatar: savedAvatar,
     avatarStyle: savedAvatarStyle,
-    backgroundPhoto: pendingBackgroundPhoto
+    backgroundPhoto: pendingBackgroundPhoto,
+    notificationsEnabled: localStorage.getItem('english-school-notifications-enabled') === 'true'
   };
   try {
     await schoolApi('/api/settings', { method: 'PUT', body: preferences });
