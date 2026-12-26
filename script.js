@@ -191,8 +191,10 @@ function applyLanguage(language) {
   languageSelect.value = language;
   document.getElementById('dashboard-content').setAttribute('aria-label', translations[language].dashboardLabel);
   document.querySelector('.dashboard-sidebar').setAttribute('aria-label', translations[language].sidebarLabel);
-  document.querySelector('.goal-card').setAttribute('aria-label', translations[language].goalAria);
-  document.querySelector('.goal-card .progress-track').setAttribute('aria-label', translations[language].weeklyProgress);
+  // O antigo cartão de meta semanal foi substituído pelo painel de avisos.
+  // Mantém compatibilidade caso o cartão volte a existir em outra versão do layout.
+  document.querySelector('.goal-card')?.setAttribute('aria-label', translations[language].goalAria);
+  document.querySelector('.goal-card .progress-track')?.setAttribute('aria-label', translations[language].weeklyProgress);
   document.querySelector('.course-progress-track').setAttribute('aria-label', translations[language].courseProgressAria);
   document.querySelector('.course-action').setAttribute('aria-label', translations[language].nextLessonAria);
   document.getElementById('dashboard-breadcrumb').textContent = translations[language].overview;
