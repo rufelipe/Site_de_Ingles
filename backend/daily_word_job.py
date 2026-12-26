@@ -39,6 +39,7 @@ def main():
             print("A Palavra do Dia já foi criada:", existing["word"])
             return
         used = [row["word"] for row in db.execute("SELECT word FROM daily_words ORDER BY created_at DESC").fetchall()]
+        used.extend(row["word"] for row in db.execute("SELECT title AS word FROM notifications WHERE notification_type='word_of_day'").fetchall())
         exclusions = ", ".join(used[-1200:]) or "nenhuma"
         prompt = (
             "Escolha aleatoriamente uma palavra útil em inglês para estudantes brasileiros de nível iniciante ou intermediário. "
