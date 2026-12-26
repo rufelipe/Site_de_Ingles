@@ -786,7 +786,11 @@ function renderStudentNotice(index, animate = true) {
   slide.classList.toggle('is-word-of-day', isWordOfDay);
   slide.classList.toggle('is-school-notice', !isWordOfDay);
   const update = () => {
-    document.getElementById('student-notice-type').textContent = isWordOfDay ? 'APRENDA UMA PALAVRA NOVA' : 'AVISO DA ESCOLA';
+    const heading = document.getElementById('student-notice-heading');
+    const eyebrow = document.getElementById('student-notice-eyebrow');
+    if (heading) heading.textContent = isWordOfDay ? 'PALAVRA DO DIA' : 'AVISO';
+    if (eyebrow) eyebrow.textContent = isWordOfDay ? 'VOCABULÁRIO DIÁRIO' : 'DATAS E COMUNICADOS';
+    document.getElementById('student-notice-type').textContent = isWordOfDay ? 'APRENDA UMA PALAVRA NOVA' : '';
     document.getElementById('student-notice-title').textContent = item.title || 'Aviso';
     document.getElementById('student-notice-body').textContent = item.body || '';
     dots.replaceChildren();
