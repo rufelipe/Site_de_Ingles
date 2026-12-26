@@ -63,6 +63,15 @@ def initialize():
                 endpoint TEXT NOT NULL UNIQUE, subscription TEXT NOT NULL,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );
+            CREATE TABLE IF NOT EXISTS daily_words (
+                id TEXT PRIMARY KEY, word_date TEXT NOT NULL UNIQUE,
+                word TEXT NOT NULL, word_normalized TEXT NOT NULL UNIQUE,
+                translation TEXT NOT NULL, pronunciation TEXT NOT NULL,
+                part_of_speech TEXT NOT NULL, meaning TEXT NOT NULL,
+                usage_context TEXT NOT NULL, example_sentence TEXT NOT NULL,
+                example_translation TEXT NOT NULL, curiosities TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
             CREATE TABLE IF NOT EXISTS notifications (
                 id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 notification_type TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
@@ -782,7 +791,7 @@ def create_user_notification(db, user_id, notification_type, title, body, target
     safe_url = target_url if str(target_url).startswith("/") and not str(target_url).startswith("//") else "/"
     db.execute("""INSERT INTO notifications(id,user_id,notification_type,title,body,target_url,created_by)
         VALUES(%s,%s,%s,%s,%s,%s,%s)""",
-        (notification_id, user_id, notification_type, title[:120], body[:500], safe_url, created_by))
+        (notification_id, user_id, notification_type, title[:120], body[:2500], safe_url, created_by))
     vapid_private = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
     vapid_subject = os.environ.get("VAPID_CLAIMS_SUBJECT", "").strip()
     if not vapid_private or not vapid_subject:
@@ -805,7 +814,7 @@ def create_user_notification(db, user_id, notification_type, title, body, target
         try:
             from pywebpush import webpush
             webpush(subscription_info=json.loads(item["subscription"]),
-                    data=json.dumps({"title": title[:120], "body": body[:500], "url": safe_url}, ensure_ascii=False),
+                    data=json.dumps({"title": title[:120], "body": body[:2500], "url": safe_url}, ensure_ascii=False),
                     vapid_private_key=vapid_private_for_push,
                     vapid_claims={"sub": vapid_subject})
         except Exception as error:
@@ -975,6 +984,21 @@ class AppHandler(BaseHTTPRequestHandler):
             if path == "/api/notifications/inbox" and method == "GET":
                 if user["role"] != "student":
                     return self.send_json(403, {"error": "Área exclusiva do aluno."})
+                current_day = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 60 * 60))
+                daily_word = db.execute("SELECT word,pronunciation,translation,meaning,usage_context,example_sentence,example_translation,curiosities FROM daily_words WHERE word_date=%s", (current_day,)).fetchone()
+                if daily_word:
+                    daily_body = (
+                        f"Pronúncia: {daily_word['pronunciation']} · {daily_word['part_of_speech'] if 'part_of_speech' in daily_word else ''}\\n"
+                        f"Significado: {daily_word['meaning']}\\n"
+                        f"Tradução: {daily_word['translation']}\\n"
+                        f"Quando usar: {daily_word['usage_context']}\\n"
+                        f"Exemplo: {daily_word['example_sentence']}\\n"
+                        f"Tradução: {daily_word['example_translation']}\\n"
+                        f"Curiosidade: {daily_word['curiosities']}"
+                    )
+                    existing_word_notice = db.execute("SELECT id FROM notifications WHERE user_id=%s AND notification_type='word_of_day' AND created_at::date=CURRENT_DATE LIMIT 1", (user["id"],)).fetchone()
+                    if not existing_word_notice:
+                        create_user_notification(db, user["id"], "word_of_day", daily_word["word"], daily_body, "/", "automatic-daily-word")
                 rows = db.execute("""SELECT id,notification_type,title,body,target_url,created_at,read_at
                     FROM notifications WHERE user_id=%s ORDER BY created_at DESC LIMIT 30""", (user["id"],)).fetchall()
                 db.execute("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=%s AND read_at=''", (user["id"],))
@@ -994,8 +1018,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 title = str(data.get("title", "")).strip()
                 body = str(data.get("body", "")).strip()
                 target_url = str(data.get("targetUrl", "/"))
-                if audience not in ("general", "individual") or notification_type not in ("notice", "word_of_day"):
-                    return self.send_json(400, {"error": "Tipo ou público da notificação inválido."})
+                if audience not in ("general", "individual") or notification_type != "notice":
+                    return self.send_json(400, {"error": "Apenas avisos manuais podem ser publicados por aqui. A Palavra do Dia é gerada automaticamente."})
                 if not title or not body:
                     return self.send_json(400, {"error": "Informe o título e a mensagem."})
                 if audience == "general":
