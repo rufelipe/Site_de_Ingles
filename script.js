@@ -782,8 +782,11 @@ function renderStudentNotice(index, animate = true) {
   }
   studentNoticeIndex = (index + items.length) % items.length;
   const item = items[studentNoticeIndex];
+  const isWordOfDay = item.notification_type === 'word_of_day';
+  slide.classList.toggle('is-word-of-day', isWordOfDay);
+  slide.classList.toggle('is-school-notice', !isWordOfDay);
   const update = () => {
-    document.getElementById('student-notice-type').textContent = item.notification_type === 'word_of_day' ? 'PALAVRA DO DIA' : 'AVISO DA ESCOLA';
+    document.getElementById('student-notice-type').textContent = isWordOfDay ? 'APRENDA UMA PALAVRA NOVA' : 'AVISO DA ESCOLA';
     document.getElementById('student-notice-title').textContent = item.title || 'Aviso';
     document.getElementById('student-notice-body').textContent = item.body || '';
     dots.replaceChildren();
