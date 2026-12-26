@@ -67,6 +67,11 @@ loadSchoolLogo();
 
 let selectedRole = 'aluno';
 let currentStudentUsername = '';
+let studentNoticeItems = [];
+let studentNoticeIndex = 0;
+let studentNoticeTimer = null;
+let studentNotificationPollTimer = null;
+let knownStudentNotificationIds = new Set();
 let currentStudentName = 'Rudson';
 let currentLanguage = 'pt';
 let savedAvatar = '';
@@ -628,6 +633,7 @@ loginForm.addEventListener('submit', async (event) => {
       .then((resultSettings) => applyPreferences(resultSettings.settings || {}))
       .catch(() => applyPreferences({}));
     showAssignedLessons(currentStudentUsername);
+    initializeStudentNoticeBoard();
     initializeStudentPushNotifications();
     updateStudentGameProgressWidget();
     document.getElementById('dashboard-title').focus();
@@ -659,9 +665,6 @@ async function initializeStudentPushNotifications() {
         await schoolApi('/api/notifications/subscriptions', { method: 'POST', body: { subscription: subscription.toJSON() } });
       }
     }
-    const inbox = await schoolApi('/api/notifications/inbox').catch(() => ({ notifications: [] }));
-    const unread = (inbox.notifications || []).filter((item) => !item.read_at);
-    if (unread.length) showStudentNotificationToast(unread[0]);
   } catch (error) {
     console.warn('Push notification initialization failed:', error);
   }
@@ -672,15 +675,72 @@ function decodePushKey(value) {
   return Uint8Array.from(raw, (char) => char.charCodeAt(0));
 }
 function showStudentNotificationToast(item) {
+  let stack = document.querySelector('.student-notification-stack');
+  if (!stack) { stack = document.createElement('div'); stack.className = 'student-notification-stack'; stack.setAttribute('aria-label', 'Novas notificações'); document.body.appendChild(stack); }
   const toast = document.createElement('button');
-  toast.type = 'button';
-  toast.className = 'student-notification-toast';
-  toast.innerHTML = '<strong></strong><span></span>';
+  toast.type = 'button'; toast.className = 'student-notification-toast'; toast.innerHTML = '<strong></strong><span></span>';
   toast.querySelector('strong').textContent = item.title || 'Nova notificação';
   toast.querySelector('span').textContent = item.body || '';
   toast.addEventListener('click', () => { window.location.href = item.target_url || '/'; });
-  document.body.appendChild(toast);
-  window.setTimeout(() => toast.remove(), 10000);
+  stack.appendChild(toast);
+  window.setTimeout(() => { toast.classList.add('is-leaving'); window.setTimeout(() => { toast.remove(); if (!stack.children.length) stack.remove(); }, 250); }, 10000);
+}
+function renderStudentNotice(index, animate = true) {
+  const slide = document.getElementById('student-notice-slide'), dots = document.getElementById('student-notice-dots'), counter = document.getElementById('student-notice-counter');
+  if (!slide || !dots || !counter) return;
+  const items = studentNoticeItems;
+  if (!items.length) {
+    document.getElementById('student-notice-type').textContent = 'ENGLISH SCHOOL';
+    document.getElementById('student-notice-title').textContent = 'Nenhum aviso por enquanto';
+    document.getElementById('student-notice-body').textContent = 'Quando houver novidades, elas aparecerão aqui.';
+    dots.replaceChildren(); counter.textContent = '0 avisos'; return;
+  }
+  studentNoticeIndex = (index + items.length) % items.length;
+  const item = items[studentNoticeIndex];
+  const update = () => {
+    document.getElementById('student-notice-type').textContent = item.notification_type === 'word_of_day' ? 'PALAVRA DO DIA' : 'AVISO DA ESCOLA';
+    document.getElementById('student-notice-title').textContent = item.title || 'Aviso';
+    document.getElementById('student-notice-body').textContent = item.body || '';
+    dots.replaceChildren();
+    items.forEach((notice, position) => {
+      const dot = document.createElement('button'); dot.type = 'button';
+      dot.className = 'notice-dot' + (position === studentNoticeIndex ? ' active' : '');
+      dot.setAttribute('aria-label', 'Mostrar aviso ' + (position + 1));
+      dot.setAttribute('aria-current', position === studentNoticeIndex ? 'true' : 'false');
+      dot.addEventListener('click', () => { renderStudentNotice(position); restartStudentNoticeTimer(); });
+      dots.appendChild(dot);
+    });
+    counter.textContent = (studentNoticeIndex + 1) + ' de ' + items.length;
+  };
+  if (!animate) { slide.classList.remove('notice-enter','notice-exit'); update(); return; }
+  slide.classList.remove('notice-enter'); slide.classList.add('notice-exit');
+  window.setTimeout(() => { update(); slide.classList.remove('notice-exit'); void slide.offsetWidth; slide.classList.add('notice-enter'); }, 260);
+}
+function restartStudentNoticeTimer() {
+  if (studentNoticeTimer) window.clearInterval(studentNoticeTimer);
+  if (studentNoticeItems.length > 1) studentNoticeTimer = window.setInterval(() => renderStudentNotice(studentNoticeIndex + 1), 10000);
+}
+async function refreshStudentNoticeBoard(initial = false) {
+  try {
+    const inbox = await schoolApi('/api/notifications/inbox'), notifications = inbox.notifications || [];
+    studentNoticeItems = notifications.filter((item) => item.notification_type === 'notice' || item.notification_type === 'word_of_day');
+    renderStudentNotice(Math.min(studentNoticeIndex, Math.max(0, studentNoticeItems.length - 1)), !initial);
+    restartStudentNoticeTimer();
+    notifications.slice().reverse().forEach((item) => {
+      const id = String(item.id || '');
+      if (!id || knownStudentNotificationIds.has(id)) return;
+      if (!initial || !item.read_at) showStudentNotificationToast(item);
+      knownStudentNotificationIds.add(id);
+    });
+  } catch (error) { console.warn('Não foi possível atualizar o painel de avisos:', error); }
+}
+function initializeStudentNoticeBoard() {
+  knownStudentNotificationIds = new Set();
+  if (studentNotificationPollTimer) window.clearInterval(studentNotificationPollTimer);
+  refreshStudentNoticeBoard(true);
+  studentNotificationPollTimer = window.setInterval(() => {
+    if (!studentDashboard.hidden && currentStudentUsername) refreshStudentNoticeBoard(false);
+  }, 30000);
 }
 document.getElementById('enable-push-notifications')?.addEventListener('click', async (event) => {
   const button = event.currentTarget;
@@ -895,6 +955,9 @@ logoutButtons.forEach((button) => {
     studentDashboard.hidden = true;
     loginPage.hidden = false;
     currentStudentUsername = '';
+    if (studentNotificationPollTimer) window.clearInterval(studentNotificationPollTimer);
+    if (studentNoticeTimer) window.clearInterval(studentNoticeTimer);
+    document.querySelector('.student-notification-stack')?.remove();
     currentStudentName = 'Rudson';
     clearStudentAttachmentUrls();
     if (assignedLessonsSection) assignedLessonsSection.hidden = true;
@@ -954,6 +1017,7 @@ loginPage.hidden = true;
       .catch(() => applyPreferences({}));
 
     await showAssignedLessons(currentStudentUsername);
+    initializeStudentNoticeBoard();
     initializeStudentPushNotifications();
     updateStudentGameProgressWidget();
 
