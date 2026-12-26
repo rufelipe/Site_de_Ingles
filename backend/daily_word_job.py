@@ -19,6 +19,7 @@ def normalize_word(value):
 
 
 def ensure_schema(db):
+    db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date TEXT NOT NULL DEFAULT ''")
     db.execute("""CREATE TABLE IF NOT EXISTS daily_words (
         id TEXT PRIMARY KEY, word_date TEXT NOT NULL UNIQUE,
         word TEXT NOT NULL, word_normalized TEXT NOT NULL UNIQUE,
@@ -127,7 +128,7 @@ def publish_brazilian_holiday_notice(db, today):
         print("Não foi possível gerar o texto comemorativo com IA; usando mensagem padrão:", repr(error))
         title = holiday_name
         body = (
-            "A English School deseja a todos um dia especial, cheio de bons momentos. "
+            "A Wiseman deseja a todos um dia especial, cheio de bons momentos. "
             "Que esta data seja uma oportunidade para celebrar, aprender e compartilhar coisas boas!"
         )
 
@@ -143,10 +144,52 @@ def publish_brazilian_holiday_notice(db, today):
     )
 
 
+def publish_student_birthday_greetings(db, today):
+    """Publica uma felicitação individual para cada aluno aniversariante, uma vez por ano."""
+    month_day = today.strftime("%m-%d")
+    students = db.execute(
+        "SELECT id,name FROM users WHERE role='student' AND active=1 AND SUBSTRING(birth_date FROM 6 FOR 5)=%s",
+        (month_day,)
+    ).fetchall()
+    for student in students:
+        marker = "automatic-birthday-" + today.isoformat() + "-" + str(student["id"])
+        exists = db.execute("SELECT id FROM notifications WHERE created_by=%s LIMIT 1", (marker,)).fetchone()
+        if exists:
+            continue
+        first_name = str(student["name"] or "").strip().split()[0] if student["name"] else ""
+        prompt = (
+            "Escreva uma felicitação de aniversário curta, carinhosa e personalizada para um aluno chamado "
+            + first_name + " de uma escola de inglês chamada Wiseman. "
+            "Escreva em português brasileiro, com uma saudação curta em inglês (Happy Birthday), "
+            "deseje alegria, saúde, conquistas e aprendizado, sem mencionar idade. "
+            "Finalize com a assinatura \"Com carinho, equipe Wiseman! 💜\". "
+            "Retorne somente JSON válido com a chave body, contendo 2 ou 3 frases."
+        )
+        try:
+            generated = app.gemini_json_response(
+                [{"text": prompt}], temperature=0.8, max_tokens=220, timeout=25
+            )
+            body = str(generated.get("body", "")).strip()[:2500]
+            if not body:
+                raise ValueError("A IA retornou uma felicitação vazia.")
+        except Exception as error:
+            print("Falha ao gerar felicitação de aniversário com IA; usando texto padrão:", repr(error))
+            body = (
+                "Happy Birthday, " + (first_name or "dear student") + "! "
+                "A equipe Wiseman deseja a você um dia cheio de alegria, carinho e momentos especiais. "
+                "Com carinho, equipe Wiseman! 💜"
+            )
+        title = "Feliz aniversário, " + (first_name or "aluno") + "!"
+        app.create_user_notification(db, student["id"], "birthday", title, body, "/", marker)
+        print("Felicitação de aniversário publicada para:", student["name"])
+
+
 def main():
     today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
     with app.connect() as db:
         ensure_schema(db)
+        # As felicitações individuais são processadas antes dos avisos gerais e da Palavra do Dia.
+        publish_student_birthday_greetings(db, today)
         # O aviso comemorativo é processado mesmo quando a Palavra do Dia já existe.
         publish_brazilian_holiday_notice(db, today)
 
