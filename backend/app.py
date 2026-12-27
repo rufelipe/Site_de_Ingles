@@ -116,6 +116,7 @@ def initialize():
             if statement.strip():
                 db.execute(statement)
         db.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS birth_date TEXT NOT NULL DEFAULT ''")
+        db.execute("ALTER TABLE notifications ADD COLUMN IF NOT EXISTS notification_group_id TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS created_by TEXT NOT NULL DEFAULT ''")
         db.execute("ALTER TABLE lessons ADD COLUMN IF NOT EXISTS lesson_number INTEGER NOT NULL DEFAULT 0")
@@ -788,12 +789,12 @@ def user_json(row):
             "cpf": row["cpf"], "level": row["level"], "birth_date": row["birth_date"], "created_at": row["created_at"]}
 
 
-def create_user_notification(db, user_id, notification_type, title, body, target_url="/", created_by=""):
+def create_user_notification(db, user_id, notification_type, title, body, target_url="/", created_by="", group_id=""):
     notification_id = uuid.uuid4().hex
     safe_url = target_url if str(target_url).startswith("/") and not str(target_url).startswith("//") else "/"
-    db.execute("""INSERT INTO notifications(id,user_id,notification_type,title,body,target_url,created_by)
-        VALUES(%s,%s,%s,%s,%s,%s,%s)""",
-        (notification_id, user_id, notification_type, title[:120], body[:2500], safe_url, created_by))
+    db.execute("""INSERT INTO notifications(id,user_id,notification_type,title,body,target_url,created_by,notification_group_id)
+        VALUES(%s,%s,%s,%s,%s,%s,%s,%s)""",
+        (notification_id, user_id, notification_type, title[:120], body[:2500], safe_url, created_by, group_id))
     vapid_private = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
     vapid_subject = os.environ.get("VAPID_CLAIMS_SUBJECT", "").strip()
     if not vapid_private or not vapid_subject:
@@ -1028,14 +1029,38 @@ class AppHandler(BaseHTTPRequestHandler):
                     (user["id"],)).fetchall()
                 db.execute("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=%s AND read_at=''", (user["id"],))
                 return self.send_json(200, {"notifications": [dict(row) for row in rows]})
+            if path.startswith("/api/notifications/") and method in ("PATCH", "DELETE"):
+                staff = self.require_staff(db, user)
+                if not staff:
+                    return
+                notification_id = path.rsplit("/", 1)[-1]
+                target = db.execute("SELECT id,notification_group_id FROM notifications WHERE id=%s OR notification_group_id=%s LIMIT 1", (notification_id, notification_id)).fetchone()
+                if not target:
+                    return self.send_json(404, {"error": "Aviso não encontrado."})
+                group_id = target["notification_group_id"] or target["id"]
+                if method == "DELETE":
+                    result = db.execute("DELETE FROM notifications WHERE id=%s OR notification_group_id=%s", (group_id, group_id))
+                    return self.send_json(200, {"deleted": result.rowcount})
+                data = self.json_body()
+                title = str(data.get("title", "")).strip()
+                body = str(data.get("body", "")).strip()
+                if not title or not body:
+                    return self.send_json(400, {"error": "Informe o título e a mensagem."})
+                db.execute("UPDATE notifications SET title=%s,body=%s WHERE (id=%s OR notification_group_id=%s) AND notification_type='notice'", (title[:120], body[:2500], group_id, group_id))
+                return self.send_json(200, {"updated": True})
+
             if path == "/api/notifications" and method in ("GET", "POST"):
                 staff = self.require_staff(db, user)
                 if not staff:
                     return
                 if method == "GET":
-                    rows = db.execute("""SELECT n.id,n.notification_type,n.title,n.body,n.created_at,
-                        u.name AS student_name,u.username FROM notifications n
-                        JOIN users u ON u.id=n.user_id ORDER BY n.created_at DESC LIMIT 100""").fetchall()
+                    rows = db.execute("""SELECT COALESCE(NULLIF(n.notification_group_id,''), n.id) AS id,
+                        n.notification_type,n.title,n.body,MAX(n.created_at) AS created_at,
+                        STRING_AGG(DISTINCT u.name, ', ' ORDER BY u.name) AS student_name, COUNT(*) AS recipient_count
+                        FROM notifications n JOIN users u ON u.id=n.user_id
+                        WHERE n.notification_type='notice'
+                        GROUP BY COALESCE(NULLIF(n.notification_group_id,''), n.id),n.notification_type,n.title,n.body
+                        ORDER BY MAX(n.created_at) DESC LIMIT 100""").fetchall()
                     return self.send_json(200, {"notifications": [dict(row) for row in rows]})
                 data = self.json_body()
                 audience = str(data.get("audience", "general"))
@@ -1058,8 +1083,9 @@ class AppHandler(BaseHTTPRequestHandler):
                     recipient_ids = [row["id"] for row in rows]
                     if not recipient_ids:
                         return self.send_json(400, {"error": "Nenhum aluno válido foi selecionado."})
+                group_id = uuid.uuid4().hex
                 for recipient_id in recipient_ids:
-                    create_user_notification(db, recipient_id, notification_type, title, body, target_url, staff["id"])
+                    create_user_notification(db, recipient_id, notification_type, title, body, target_url, staff["id"], group_id)
                 return self.send_json(201, {"sent": len(recipient_ids)})
 
             if path == "/api/loading-animations/active" and method == "GET":
