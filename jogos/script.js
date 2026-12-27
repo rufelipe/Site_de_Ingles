@@ -805,6 +805,12 @@ updateDashboard();
     if (!meResult.ok) return;
     const me = await meResult.json();
     const settings = settingsResult.ok ? (await settingsResult.json()).settings || {} : {};
+    // Esta é a rotina efetivamente usada no carregamento do perfil em Jogos.
+    // Aplica o tema aqui também, para que a resposta da API sempre atualize a interface.
+    applyWisemanStudentTheme(settings);
+    try {
+      localStorage.setItem('english-school-student-settings', JSON.stringify(settings));
+    } catch { /* A preferência já foi aplicada nesta página. */ }
     const fullName = me.user?.name || me.user?.username || 'Aluno';
     const firstName = fullName.trim().split(/\s+/)[0] || 'Aluno';
     nameEl.textContent = firstName;
