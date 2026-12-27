@@ -768,7 +768,7 @@ function renderStudentNotice(index, animate = true) {
   const update = () => {
     const heading = document.getElementById('student-notice-heading');
     const eyebrow = document.getElementById('student-notice-eyebrow');
-    if (heading) heading.textContent = isWordOfDay ? 'PALAVRA DO DIA' : (isBirthday ? 'FELIZ ANIVERSÁRIO' : 'AVISO');
+    if (heading) heading.textContent = isWordOfDay ? 'PALAVRA DO DIA' : (isBirthday ? 'FELIZ ANIVERSÁRIO' : '');
     if (eyebrow) {
       eyebrow.textContent = isWordOfDay ? '' : (isBirthday ? 'UMA MENSAGEM ESPECIAL DA WISEMAN' : 'DATAS E COMUNICADOS');
       eyebrow.hidden = isWordOfDay;
