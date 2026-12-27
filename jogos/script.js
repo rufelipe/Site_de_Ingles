@@ -1,9 +1,12 @@
 function applyWisemanStudentTheme(settings = {}) {
-  let theme = ['light', 'dark', 'galaxy'].includes(settings.theme)
+  const theme = ['light', 'dark', 'galaxy'].includes(settings.theme)
     ? settings.theme
     : (settings.background === 'galaxy' ? 'galaxy' : settings.appearance === 'dark' ? 'dark' : 'light');
   document.body.dataset.theme = theme === 'light' ? 'light' : 'dark';
   document.body.dataset.background = theme === 'galaxy' ? 'galaxy' : 'default';
+  document.body.style.setProperty('--student-accent', settings.color || '#8e58cc');
+  const themeColor = document.querySelector('meta[name="theme-color"]');
+  if (themeColor) themeColor.content = theme === 'light' ? '#ffffff' : theme === 'galaxy' ? '#0d1020' : '#15131d';
 }
 
 try {
