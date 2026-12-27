@@ -2,7 +2,9 @@ name: Daily Word
 
 on:
   schedule:
-    # 00:05 in America/Sao_Paulo (UTC-3)
+    # 23:59 in America/Sao_Paulo (UTC-3): remove a Palavra do Dia anterior.
+    - cron: "59 2 * * *"
+    # 00:05 in America/Sao_Paulo (UTC-3): gera e publica a nova Palavra do Dia.
     - cron: "5 3 * * *"
   workflow_dispatch:
 
@@ -32,7 +34,14 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install -r requirements.txt
 
-      - name: Generate and publish the Daily Word
+      - name: Remove the previous Daily Word at 23:59
+        if: github.event_name == 'schedule' && github.event.schedule == '59 2 * * *'
+        run: python backend/daily_word_job.py --cleanup
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
+      - name: Generate and publish the new Daily Word at 00:05
+        if: (github.event_name == 'schedule' && github.event.schedule == '5 3 * * *') || github.event_name == 'workflow_dispatch'
         run: python backend/daily_word_job.py
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
