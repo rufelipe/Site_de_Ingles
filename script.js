@@ -26,9 +26,8 @@ const avatarHairInput = document.getElementById('avatar-hair');
 const avatarClothesSelect = document.getElementById('avatar-clothes');
 const avatarClothingColorInput = document.getElementById('avatar-clothing-color');
 const languageSelect = document.getElementById('language-select');
-const accentColorInput = document.getElementById('accent-color');
-const backgroundSelect = document.getElementById('background-style');
-const appearanceSelect = document.getElementById('appearance-style');
+const studentThemeButtons = document.querySelectorAll('[data-student-theme]');
+let selectedStudentTheme = 'light';
 const notificationToggle = document.getElementById('toggle-student-notifications');
 const notificationSettingsStatus = document.getElementById('notification-settings-status');
 const photoUpload = document.getElementById('photo-upload');
@@ -229,14 +228,17 @@ function showAvatar(photo = savedAvatar) {
 
 function applyPreferences(preferences) {
   document.body.style.setProperty('--student-accent', preferences.color || '#8e58cc');
-  document.body.dataset.theme = preferences.appearance === 'dark' ? 'dark' : 'light';
+  selectedStudentTheme = ['light', 'dark', 'galaxy'].includes(preferences.theme)
+    ? preferences.theme
+    : (preferences.background === 'galaxy' ? 'galaxy' : preferences.appearance === 'dark' ? 'dark' : 'light');
+  document.body.dataset.theme = selectedStudentTheme === 'light' ? 'light' : 'dark';
   savedBackgroundPhoto = preferences.backgroundPhoto || '';
   if (savedBackgroundPhoto) {
     document.body.style.setProperty('--dashboard-background-image', `url("${savedBackgroundPhoto}")`);
   } else {
     document.body.style.removeProperty('--dashboard-background-image');
   }
-  const selectedBackground = preferences.background === 'galaxy' ? 'galaxy' : 'default';
+  const selectedBackground = selectedStudentTheme === 'galaxy' ? 'galaxy' : 'default';
   document.body.dataset.background = selectedBackground;
   savedAvatar = typeof preferences.avatar === 'string' ? preferences.avatar : '';
   savedAvatarStyle = { ...defaultAvatarStyle, ...(preferences.avatarStyle || {}) };
@@ -245,9 +247,11 @@ function applyPreferences(preferences) {
   avatarHairInput.value = savedAvatarStyle.hair;
   avatarClothingColorInput.value = savedAvatarStyle.clothes;
   avatarClothesSelect.value = savedAvatarStyle.outfit;
-  accentColorInput.value = preferences.color || '#8e58cc';
-  backgroundSelect.value = selectedBackground === 'galaxy' ? 'galaxy' : 'default';
-  if (appearanceSelect) appearanceSelect.value = preferences.appearance === 'dark' ? 'dark' : 'light';
+  studentThemeButtons.forEach((button) => {
+    const active = button.dataset.studentTheme === selectedStudentTheme;
+    button.classList.toggle('is-selected', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
   updateStudentNotificationSettings(preferences.notificationsEnabled === true);
 }
 
@@ -921,11 +925,23 @@ document.getElementById('open-profile-settings').addEventListener('click', () =>
   profileDialog.showModal();
 });
 
+studentThemeButtons.forEach((button) => {
+  button.addEventListener('click', () => {
+    selectedStudentTheme = button.dataset.studentTheme;
+    const preview = JSON.parse(localStorage.getItem(settingsKey) || '{}');
+    preview.theme = selectedStudentTheme;
+    preview.appearance = selectedStudentTheme === 'light' ? 'light' : 'dark';
+    preview.background = selectedStudentTheme === 'galaxy' ? 'galaxy' : 'default';
+    applyPreferences(preview);
+  });
+});
+
 document.getElementById('save-profile-settings').addEventListener('click', async () => {
   const preferences = {
-    color: accentColorInput.value,
-    appearance: appearanceSelect.value,
-    background: backgroundSelect.value,
+    color: '#8e58cc',
+    theme: selectedStudentTheme,
+    appearance: selectedStudentTheme === 'light' ? 'light' : 'dark',
+    background: selectedStudentTheme === 'galaxy' ? 'galaxy' : 'default',
     avatar: savedAvatar,
     avatarStyle: savedAvatarStyle,
     backgroundPhoto: pendingBackgroundPhoto,
@@ -968,7 +984,7 @@ function readSelectedImage(input, onLoad) {
 photoUpload.addEventListener('change', () => {
   readSelectedImage(photoUpload, (dataUrl) => {
     pendingBackgroundPhoto = dataUrl;
-    backgroundSelect.value = 'photo';
+    // A imagem enviada continua preservada, mas não altera o seletor de tema.
   });
 });
 
