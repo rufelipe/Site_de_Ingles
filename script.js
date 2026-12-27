@@ -919,8 +919,14 @@ document.getElementById('open-profile-settings').addEventListener('click', () =>
   pendingAvatar = savedAvatar;
   pendingBackgroundPhoto = savedBackgroundPhoto;
   photoUpload.value = '';
-  backgroundSelect.value = document.body.dataset.background === 'galaxy' ? 'galaxy' : 'default';
-  appearanceSelect.value = document.body.dataset.theme === 'dark' ? 'dark' : 'light';
+  selectedStudentTheme = document.body.dataset.background === 'galaxy'
+    ? 'galaxy'
+    : document.body.dataset.theme === 'dark' ? 'dark' : 'light';
+  studentThemeButtons.forEach((button) => {
+    const active = button.dataset.studentTheme === selectedStudentTheme;
+    button.classList.toggle('is-selected', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
   syncStudentNotificationToggle();
   profileDialog.showModal();
 });
