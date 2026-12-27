@@ -3419,3 +3419,68 @@ body[data-view="dashboard"] .student-notification-toast {
   color: #33283d !important;
   box-shadow: 0 12px 40px #21172c18 !important;
 }
+
+
+/* Seletor único de tema do painel do aluno */
+.student-theme-group { gap:12px; }
+.student-theme-options {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:10px;
+}
+.student-theme-option {
+  min-height:92px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:12px 8px;
+  border:1px solid #e3dbea;
+  border-radius:22px;
+  background:#fff;
+  color:#51465e;
+  font:inherit;
+  font-size:12px;
+  font-weight:750;
+  cursor:pointer;
+  transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+.student-theme-option:hover { transform:translateY(-2px); border-color:#a77bd6; }
+.student-theme-option.is-selected {
+  border:2px solid #8e58cc;
+  background:#f5effc;
+  color:#7042a7;
+  box-shadow:0 5px 16px #7042a71c;
+}
+.theme-option-icon {
+  width:38px;
+  height:38px;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+  background:#eee7f7;
+  color:#7042a7;
+  font-size:21px;
+}
+.student-theme-option[data-student-theme="dark"] .theme-option-icon { background:#292333;color:#eee8f5; }
+.student-theme-option[data-student-theme="galaxy"] .theme-option-icon { background:linear-gradient(135deg,#21152f,#514080);color:#fff; }
+body[data-theme="dark"] .student-theme-option {
+  background:#211d2a;
+  border-color:#51445f;
+  color:#eee8f5;
+}
+body[data-theme="dark"] .student-theme-option.is-selected {
+  background:#392d4b;
+  border-color:#a77bd6;
+  color:#f0e3ff;
+  box-shadow:0 5px 18px #0004;
+}
+body[data-theme="dark"] .student-theme-option[data-student-theme="light"] .theme-option-icon {
+  background:#f4e9bd;color:#805b18;
+}
+@media(max-width:420px) {
+  .student-theme-options { gap:7px; }
+  .student-theme-option { min-height:82px;padding:9px 4px;font-size:10px;border-radius:18px; }
+  .theme-option-icon { width:34px;height:34px; }
+}
