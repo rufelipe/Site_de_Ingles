@@ -589,3 +589,80 @@ body[data-theme="light"] .custom-lesson-tag { background: #f2eafb; color: #7042a
 body[data-theme="light"] .activity-loading-screen { background: #ffffffdd; }
 body[data-theme="light"] .primary-link,
 body[data-theme="light"] .custom-activity-submit { background: var(--student-accent, #8e58cc); color: #ffffff; }
+
+
+/* Identidade visual Wiseman compartilhada com o painel inicial do aluno. */
+:root {
+  --wiseman-purple: var(--student-accent, #8e58cc);
+  --wiseman-purple-dark: color-mix(in srgb, var(--wiseman-purple) 82%, #30253c);
+  --wiseman-orange: #ee9442;
+  --wiseman-orange-soft: #fff1e5;
+}
+body { background: #fff; color: #30253c; }
+.topbar, footer { background: #fff; }
+.brand-mark { background: var(--wiseman-purple); box-shadow: 0 5px 12px color-mix(in srgb, var(--wiseman-purple) 25%, transparent); }
+.brand-accent, .topbar nav a:hover, .profile-pill:hover,
+.eyebrow, .section-heading .eyebrow, .game-category { color: var(--wiseman-purple); }
+.hero { background: linear-gradient(115deg, color-mix(in srgb, var(--wiseman-purple) 76%, #30253c), var(--wiseman-purple)); }
+.hero::before { background: color-mix(in srgb, var(--wiseman-purple) 72%, #30253c); }
+.hero h1 span { color: #ffd3a8; }
+.primary-link, .next-button, .check-button, .custom-activity-submit,
+.custom-task button, .custom-game-card button, .custom-word-row button,
+.custom-crossword-clue button { background: var(--wiseman-purple); }
+.primary-link:hover, .next-button:hover, .check-button:hover,
+.custom-activity-submit:hover, .custom-task button:hover,
+.custom-game-card button:hover, .custom-word-row button:hover,
+.custom-crossword-clue button:hover { background: var(--wiseman-purple-dark); }
+.progress-fill { background: linear-gradient(90deg, var(--wiseman-purple), color-mix(in srgb, var(--wiseman-purple) 55%, white)); }
+.game-card.active { border-color: var(--wiseman-purple); box-shadow: 0 0 0 2px color-mix(in srgb, var(--wiseman-purple) 12%, transparent); }
+.icon-purple, .word-chip { color: var(--wiseman-purple); }
+.icon-purple { background: color-mix(in srgb, var(--wiseman-purple) 11%, white); }
+.icon-orange, .streak-icon { color: #a95e1e; background: var(--wiseman-orange-soft); }
+.rank-emblem { color: #a95e1e; background: #fff1d8; }
+.tip-card { background: #fff4e8; color: #92551e; }
+.reward-pill { color: var(--wiseman-purple); background: color-mix(in srgb, var(--wiseman-purple) 10%, white); }
+.word-chip { border-color: color-mix(in srgb, var(--wiseman-purple) 24%, white); background: color-mix(in srgb, var(--wiseman-purple) 7%, white); }
+.word-chip:hover { background: color-mix(in srgb, var(--wiseman-purple) 14%, white); }
+.answer-input:focus, .option-button:hover:not(:disabled) { border-color: var(--wiseman-purple); }
+.answer-input:focus { outline-color: color-mix(in srgb, var(--wiseman-purple) 28%, white); }
+.custom-word-cell.selected { background: var(--wiseman-purple); }
+.custom-crossword-square input:focus { outline-color: var(--wiseman-purple); }
+
+/* O mesmo fundo e superfícies do tema claro do painel principal. */
+body[data-theme="light"] { background: #fff; color: #30253c; }
+body[data-theme="light"] .progress-strip,
+body[data-theme="light"] .game-card,
+body[data-theme="light"] .play-panel,
+body[data-theme="light"] .custom-lesson,
+body[data-theme="light"] .custom-menu-lesson,
+body[data-theme="light"] .custom-activity-choice,
+body[data-theme="light"] .custom-activity-panel { background: #fff; }
+body[data-theme="light"] .hero { background: linear-gradient(115deg, color-mix(in srgb, var(--wiseman-purple) 76%, #30253c), var(--wiseman-purple)); color: #fff; }
+body[data-theme="light"] .hero h1, body[data-theme="light"] .hero-copy p { color: #fff; }
+body[data-theme="light"] .hero h1 span { color: #ffd3a8; }
+body[data-theme="light"] .hero .eyebrow { color: #f1e4ff; }
+body[data-theme="light"] .brand-accent, body[data-theme="light"] .game-category,
+body[data-theme="light"] .section-heading .eyebrow { color: var(--wiseman-purple); }
+
+/* Tema escuro e galáxia mantêm a mesma paleta roxo/laranja do painel inicial. */
+body[data-theme="dark"] .hero { background: linear-gradient(115deg, #211a35, color-mix(in srgb, var(--wiseman-purple) 45%, #17131f)); }
+body[data-theme="dark"] .hero::before { background: color-mix(in srgb, var(--wiseman-purple) 32%, #17131f); }
+body[data-theme="dark"] .primary-link, body[data-theme="dark"] .next-button,
+body[data-theme="dark"] .check-button, body[data-theme="dark"] .custom-activity-submit,
+body[data-theme="dark"] .custom-task button, body[data-theme="dark"] .custom-game-card button,
+body[data-theme="dark"] .custom-word-row button, body[data-theme="dark"] .custom-crossword-clue button { background: var(--wiseman-purple); }
+body[data-theme="dark"] .icon-purple, body[data-theme="dark"] .word-chip { color: #d6b8f5; }
+body[data-theme="dark"] .icon-purple { background: #392d4b; }
+body[data-theme="dark"] .icon-orange, body[data-theme="dark"] .streak-icon,
+body[data-theme="dark"] .tip-card { background: #382b27; color: #f0bd8b; }
+body[data-theme="dark"] .rank-emblem { background: #44352b; color: #ffd19c; }
+body[data-theme="dark"] .reward-pill { background: #392d4b; color: #d6b8f5; }
+body[data-theme="dark"] .word-chip { border-color: #51445f; background: #30283c; }
+body[data-theme="dark"] .custom-word-cell.selected { background: var(--wiseman-purple); color: #fff; }
+body[data-background="galaxy"] { background-color: #111020; }
+body[data-background="galaxy"] .hero { background: linear-gradient(115deg, #211735, color-mix(in srgb, var(--wiseman-purple) 38%, #172544)); }
+body[data-background="galaxy"] .hero::before { background: color-mix(in srgb, var(--wiseman-purple) 25%, transparent); }
+body[data-background="galaxy"] .icon-orange,
+body[data-background="galaxy"] .streak-icon,
+body[data-background="galaxy"] .tip-card { background: #332747; color: #f0d5a7; }
+body[data-background="galaxy"] .rank-emblem { background: #44352b; color: #ffd19c; }
