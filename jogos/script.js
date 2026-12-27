@@ -15,6 +15,28 @@ try {
   applyWisemanStudentTheme({});
 }
 
+/* Busca as preferências diretamente da conta do aluno ao abrir Jogos.
+   Não depende do carregamento do perfil/avatar nem de cache do navegador. */
+async function syncWisemanStudentThemeFromServer() {
+  try {
+    const response = await fetch('/api/settings', {
+      credentials: 'same-origin',
+      cache: 'no-store'
+    });
+    if (!response.ok) return;
+    const payload = await response.json();
+    const settings = payload.settings || {};
+    applyWisemanStudentTheme(settings);
+    try {
+      localStorage.setItem('english-school-student-settings', JSON.stringify(settings));
+    } catch { /* A preferência já foi aplicada nesta página. */ }
+  } catch (error) {
+    console.warn('Não foi possível sincronizar o tema do aluno.', error);
+  }
+}
+
+syncWisemanStudentThemeFromServer();
+
 async function loadGameStudentProfile() {
   const nameEl = document.getElementById('game-student-name');
   const avatarEl = document.getElementById('game-avatar');
