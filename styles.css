@@ -3484,3 +3484,96 @@ body[data-theme="dark"] .student-theme-option[data-student-theme="light"] .theme
   .student-theme-option { min-height:82px;padding:9px 4px;font-size:10px;border-radius:18px; }
   .theme-option-icon { width:34px;height:34px; }
 }
+
+
+/* Precedência final dos três temas do aluno: neutraliza regras antigas de paleta fixa. */
+body[data-view="dashboard"][data-theme="dark"],
+body[data-view="dashboard"][data-theme="dark"] .student-dashboard,
+body[data-view="dashboard"][data-theme="dark"] .dashboard-content,
+body[data-view="dashboard"][data-theme="dark"] .dashboard-main {
+  color-scheme:dark!important;
+  background-color:#15131d!important;
+  color:#eee8f5!important;
+}
+body[data-view="dashboard"][data-theme="dark"] .dashboard-main {
+  background-image:none!important;
+}
+body[data-view="dashboard"][data-theme="dark"][data-background="galaxy"] .dashboard-main {
+  background-color:#111020!important;
+  background-image:radial-gradient(ellipse at 18% 18%,#59388675,transparent 36%),radial-gradient(ellipse at 82% 34%,#284c806b,transparent 32%),radial-gradient(ellipse at 45% 90%,#9949a044,transparent 35%),radial-gradient(#ffffff8c .7px,transparent 1px),radial-gradient(#d4c0ff80 .8px,transparent 1.2px)!important;
+  background-size:auto,auto,auto,47px 47px,83px 83px!important;
+  animation:galaxy-drift 36s ease-in-out infinite alternate!important;
+}
+body[data-view="dashboard"][data-theme="dark"] .dashboard-sidebar,
+body[data-view="dashboard"][data-theme="dark"] .dashboard-sidebar .dashboard-nav,
+body[data-view="dashboard"][data-theme="dark"] .dashboard-topbar {
+  background:#211d2a!important;
+  border-color:#393142!important;
+  color:#eee8f5!important;
+}
+body[data-view="dashboard"][data-theme="dark"] .dashboard-nav-link,
+body[data-view="dashboard"][data-theme="dark"] .dashboard-brand,
+body[data-view="dashboard"][data-theme="dark"] .dashboard-topbar p,
+body[data-view="dashboard"][data-theme="dark"] .dashboard-welcome h1,
+body[data-view="dashboard"][data-theme="dark"] .dashboard-welcome>div>p:last-child,
+body[data-view="dashboard"][data-theme="dark"] .section-heading h2,
+body[data-view="dashboard"][data-theme="dark"] .course-info h3,
+body[data-view="dashboard"][data-theme="dark"] .assigned-lesson-card-heading h3,
+body[data-view="dashboard"][data-theme="dark"] .student-lesson-heading h2,
+body[data-view="dashboard"][data-theme="dark"] .student-file-name,
+body[data-view="dashboard"][data-theme="dark"] .student-lesson-notes label,
+body[data-view="dashboard"][data-theme="dark"] .dashboard-footer,
+body[data-view="dashboard"][data-theme="dark"] .profile-details,
+body[data-view="dashboard"][data-theme="dark"] .profile-settings-button {
+  color:#eee8f5!important;
+}
+body[data-view="dashboard"][data-theme="dark"] .dashboard-nav-link:hover,
+body[data-view="dashboard"][data-theme="dark"] .dashboard-nav-link.active,
+body[data-view="dashboard"][data-theme="dark"] .profile-settings-button {
+  background:#30283c!important;
+}
+body[data-view="dashboard"][data-theme="dark"] .course-card,
+body[data-view="dashboard"][data-theme="dark"] .assigned-lesson-card,
+body[data-view="dashboard"][data-theme="dark"] .student-lesson-screen,
+body[data-view="dashboard"][data-theme="dark"] .student-lesson-viewer,
+body[data-view="dashboard"][data-theme="dark"] .student-lesson-notes,
+body[data-view="dashboard"][data-theme="dark"] .student-notes-editor,
+body[data-view="dashboard"][data-theme="dark"] .next-lesson,
+body[data-view="dashboard"][data-theme="dark"] .sidebar-xp-card {
+  background:#211d2a!important;
+  border-color:#393142!important;
+  color:#eee8f5!important;
+}
+body[data-view="dashboard"][data-theme="dark"] .dashboard-topbar .logout-button,
+body[data-view="dashboard"][data-theme="dark"] .student-lesson-back,
+body[data-view="dashboard"][data-theme="dark"] .assigned-lesson-open {
+  background:#30283c!important;
+  border-color:#51445f!important;
+  color:#eee8f5!important;
+}
+body[data-view="dashboard"][data-theme="dark"] .profile-dialog,
+body[data-view="dashboard"][data-theme="dark"] .profile-dialog .dialog-header,
+body[data-view="dashboard"][data-theme="dark"] .profile-dialog .dialog-actions {
+  background:#211d2a!important;
+  border-color:#393142!important;
+  color:#eee8f5!important;
+}
+body[data-view="dashboard"][data-theme="dark"] .student-settings-body,
+body[data-view="dashboard"][data-theme="dark"] .student-settings-body label,
+body[data-view="dashboard"][data-theme="dark"] .student-settings-body .settings-note {
+  color:#eee8f5!important;
+}
+body[data-view="dashboard"][data-theme="dark"] .notification-setting-group {
+  border-color:#393142!important;
+}
+body[data-view="dashboard"][data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+body[data-view="dashboard"][data-theme="dark"] textarea,
+body[data-view="dashboard"][data-theme="dark"] select,
+body[data-view="dashboard"][data-theme="dark"] .student-notes-editor {
+  background:#17141f!important;
+  border-color:#51445f!important;
+  color:#f4efff!important;
+}
+body[data-view="dashboard"][data-theme="light"] {
+  color-scheme:light!important;
+}
