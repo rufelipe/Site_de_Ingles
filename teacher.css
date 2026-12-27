@@ -443,3 +443,10 @@ body[data-view="teacher"] .teacher-text-danger { color: #ff9eac !important; }
 body[data-view="teacher"] .teacher-recommendation {
   border-left-color: var(--teacher-orange) !important;
 }
+
+
+.teacher-notification-history-row{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.teacher-notification-history-content{min-width:0;flex:1}
+.teacher-notification-history-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.teacher-notification-history-actions .teacher-icon-button{width:32px;height:32px}
+@media(max-width:520px){.teacher-notification-history-row{gap:8px}.teacher-notification-history-actions{gap:4px}}
