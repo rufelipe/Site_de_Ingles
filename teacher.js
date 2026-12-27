@@ -128,6 +128,8 @@
       render();
     }));
     $('[data-action="send-notification"]', portal)?.addEventListener('submit', sendNotification);
+    portal.querySelectorAll('[data-action="edit-notification"]').forEach((button) => button.addEventListener('click', editNotification));
+    portal.querySelectorAll('[data-action="delete-notification"]').forEach((button) => button.addEventListener('click', deleteNotification));
     if (tab === 'games' && selectedGamesLesson) loadGamesEditor(selectedGamesLesson);
 
   }
@@ -187,7 +189,7 @@
         <label class="teacher-field">Ao clicar, abrir<select name="targetUrl"><option value="/">Página inicial</option><option value="/#assigned-lessons-section">Minhas lições</option><option value="/jogos/index.html">Jogos</option></select></label>
         <div class="teacher-save-bottom teacher-field-full"><button class="teacher-button" type="submit">Enviar notificação</button></div>
       </form></article>
-      <article class="teacher-card"><h2>Histórico de publicações</h2>${notificationHistory.length ? `<div class="teacher-notification-history">${notificationHistory.map((item) => `<div class="teacher-notification-history-row"><div><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>${esc(item.notification_type === 'word_of_day' ? 'Palavra do Dia' : item.notification_type === 'lesson' ? 'Lição' : item.notification_type === 'game' ? 'Jogos' : 'Aviso')} · ${esc(item.student_name || '')} · ${esc(item.created_at || '')}</small></div></div>`).join('')}</div>` : '<p class="teacher-empty">Nenhuma notificação enviada ainda.</p>'}</article>`;
+      <article class="teacher-card"><h2>Histórico de publicações</h2>${notificationHistory.length ? `<div class="teacher-notification-history">${notificationHistory.map((item) => `<div class="teacher-notification-history-row"><div class="teacher-notification-history-content"><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p><small>${esc(item.student_name || '')} · ${Number(item.recipient_count || 1)} aluno(s) · ${esc(item.created_at || '')}</small></div><div class="teacher-notification-history-actions"><button type="button" class="teacher-icon-button" data-action="edit-notification" data-id="${esc(item.id)}" title="Editar aviso">✎</button><button type="button" class="teacher-icon-button delete" data-action="delete-notification" data-id="${esc(item.id)}" title="Apagar aviso">×</button></div></div>`).join('')}</div>` : '<p class="teacher-empty">Nenhuma notificação enviada ainda.</p>'}</article>`;
     if (tab === 'animation') return `<div class="teacher-page-intro"><div><p class="teacher-kicker">PERSONALIZAÇÃO DA EXPERIÊNCIA</p><h1 class="teacher-heading">Animação e identidade visual</h1><p class="teacher-muted">Escolha a animação de carregamento e o logo que aparecerá na tela inicial dos alunos.</p></div></div>
       <article class="teacher-card"><h2>Escolher animação de carregamento</h2><label class="teacher-field">Arquivo GIF ou vídeo<input data-action="upload-loading-animation" type="file" accept="image/gif,.gif,video/mp4,.mp4,video/webm,.webm"><small>GIF de até 5 MB ou vídeo MP4/WebM de até 15 MB e 20 segundos. Ao selecionar, ele já será aplicado, sem biblioteca e sem salvar no banco de dados.</small></label><p class="teacher-muted">A animação fica ativa na memória do servidor até uma reinicialização ou novo deploy do Render.</p></article>
       `;
@@ -550,6 +552,30 @@
       await refresh();
       tab = 'notifications';
       render();
+    } catch (error) { alert(error.message); }
+  }
+
+  async function editNotification(event) {
+    const item = notificationHistory.find((entry) => entry.id === event.currentTarget.dataset.id);
+    if (!item) return;
+    const title = prompt('Editar título do aviso:', item.title);
+    if (title === null) return;
+    const body = prompt('Editar mensagem do aviso:', item.body);
+    if (body === null) return;
+    try {
+      await schoolApi('/api/notifications/' + encodeURIComponent(item.id), { method: 'PATCH', body: { title, body } });
+      alert('Aviso atualizado para todos os alunos que o receberam.');
+      await refresh(); tab = 'notifications'; render();
+    } catch (error) { alert(error.message); }
+  }
+
+  async function deleteNotification(event) {
+    const item = notificationHistory.find((entry) => entry.id === event.currentTarget.dataset.id);
+    if (!item || !confirm('Apagar este aviso para todos os alunos que o receberam?')) return;
+    try {
+      await schoolApi('/api/notifications/' + encodeURIComponent(item.id), { method: 'DELETE' });
+      alert('Aviso apagado.');
+      await refresh(); tab = 'notifications'; render();
     } catch (error) { alert(error.message); }
   }
 
