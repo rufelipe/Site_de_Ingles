@@ -26,6 +26,31 @@
   const isAdmin = () => currentUser?.role === 'admin';
   const can = (permission) => isAdmin() || currentUser?.permissions?.includes(permission);
 
+  function lockSubmit(form) {
+    if (!form || form.dataset.submitting === 'true') return false;
+    form.dataset.submitting = 'true';
+    const button = form.querySelector('[type="submit"]');
+    if (button) {
+      button.dataset.originalLabel = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Enviando...';
+    }
+    return true;
+  }
+
+  function unlockSubmit(form) {
+    if (!form) return;
+    delete form.dataset.submitting;
+    const button = form.querySelector('[type="submit"]');
+    if (button) {
+      button.disabled = false;
+      if (button.dataset.originalLabel !== undefined) {
+        button.textContent = button.dataset.originalLabel;
+        delete button.dataset.originalLabel;
+      }
+    }
+  }
+
   async function loadData() {
     const requests = [
       schoolApi('/api/users'), schoolApi('/api/lessons'),
@@ -305,12 +330,13 @@
   async function saveLibraryLessons(event) {
     event.preventDefault();
     const form = event.currentTarget;
-    const files = [...form.elements.imageFiles.files];
-    if (!files.length) return alert('Selecione pelo menos uma imagem PNG ou JPG.');
-    if (files.length > 30) return alert('É possível cadastrar no máximo 30 lições por envio.');
-    if (files.reduce((sum, file) => sum + file.size, 0) > 38 * 1024 * 1024) return alert('O tamanho total das imagens deste envio deve ser de até 38 MB.');
-    const entries = [];
+    if (!lockSubmit(form)) return;
     try {
+      const files = [...form.elements.imageFiles.files];
+      if (!files.length) throw new Error('Selecione pelo menos uma imagem PNG ou JPG.');
+      if (files.length > 30) throw new Error('É possível cadastrar no máximo 30 lições por envio.');
+      if (files.reduce((sum, file) => sum + file.size, 0) > 38 * 1024 * 1024) throw new Error('O tamanho total das imagens deste envio deve ser de até 38 MB.');
+      const entries = [];
       for (let index = 0; index < files.length; index++) {
         const file = files[index];
         const number = Number(form.elements['lessonNumber_' + index]?.value);
@@ -334,6 +360,7 @@
       await refresh();
       alert(entries.length + ' lição(ões) adicionada(s) à biblioteca.');
     } catch (error) { alert(error.message); }
+    finally { unlockSubmit(form); }
   }
 
   async function replaceLibraryImage(id, file) {
@@ -357,6 +384,7 @@
   async function assignSingleLesson(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    if (!lockSubmit(form)) return;
     try {
       if (!selectedManagementStudent) throw new Error('Selecione um aluno.');
       if (!form.elements.libraryLessonId.value) throw new Error('Selecione uma lição da biblioteca.');
@@ -368,19 +396,22 @@
       await refresh();
       alert(result.lessonIds?.length ? 'Lição adicionada ao aluno. Agora você pode liberar a lição e os jogos separadamente.' : 'Esta lição já estava atribuída a este aluno.');
     } catch (error) { alert(error.message); }
+    finally { unlockSubmit(form); }
   }
 
   async function assignLibraryLesson(event) {
     event.preventDefault();
     const form = event.currentTarget;
-    const studentIds = [...form.elements.studentIds.selectedOptions].map((option) => option.value);
+    if (!lockSubmit(form)) return;
     try {
+      const studentIds = [...form.elements.studentIds.selectedOptions].map((option) => option.value);
       if (!studentIds.length) throw new Error('Selecione pelo menos um aluno.');
       await schoolApi('/api/lesson-assignments', { method: 'POST', body: { libraryLessonId: form.elements.libraryLessonId.value, studentIds } });
       form.reset();
       await refresh();
       alert('Atribuição concluída. Agora libere a lição e os jogos individualmente para cada aluno.');
     } catch (error) { alert(error.message); }
+    finally { unlockSubmit(form); }
   }
 
   async function toggleLessonRelease(id, lessonReleased) {
@@ -538,10 +569,11 @@
   async function sendNotification(event) {
     event.preventDefault();
     const form = event.currentTarget;
-    const values = new FormData(form);
-    const audience = notificationAudience;
-    const studentIds = values.getAll('studentIds');
+    if (!lockSubmit(form)) return;
     try {
+      const values = new FormData(form);
+      const audience = notificationAudience;
+      const studentIds = values.getAll('studentIds');
       if (audience === 'individual' && !studentIds.length) throw new Error('Selecione pelo menos um aluno.');
       const result = await schoolApi('/api/notifications', { method: 'POST', body: {
         type: values.get('type'), title: values.get('title'), body: values.get('body'),
@@ -553,6 +585,7 @@
       tab = 'notifications';
       render();
     } catch (error) { alert(error.message); }
+    finally { unlockSubmit(form); }
   }
 
   async function editNotification(event) {
