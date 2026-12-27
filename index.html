@@ -263,23 +263,13 @@
         <button class="dialog-close" type="submit" aria-label="Fechar configurações">×</button>
       </form>
       <div class="dialog-body student-settings-body">
-        <section class="student-setting-group">
-          <label class="setting-label" for="appearance-style">Aparência</label>
-          <select id="appearance-style" class="setting-select">
-            <option value="light">Modo claro</option>
-            <option value="dark">Modo escuro</option>
-          </select>
-        </section>
-        <section class="student-setting-group">
-          <label class="setting-label" for="background-style">Tema</label>
-          <select id="background-style" class="setting-select">
-            <option value="default">Clássico</option>
-            <option value="galaxy">Galáxia</option>
-          </select>
-        </section>
-        <section class="student-setting-group">
-          <label class="setting-label" for="accent-color">Cor do tema</label>
-          <div class="color-setting"><input id="accent-color" type="color" value="#8e58cc" /><span>Escolha a cor de destaque do painel.</span></div>
+        <section class="student-setting-group student-theme-group">
+          <span class="setting-label">TEMA</span>
+          <div class="student-theme-options" role="group" aria-label="Escolher tema do painel">
+            <button class="student-theme-option" type="button" data-student-theme="light" aria-pressed="true"><span class="theme-option-icon" aria-hidden="true">☀</span><span>Modo claro</span></button>
+            <button class="student-theme-option" type="button" data-student-theme="dark" aria-pressed="false"><span class="theme-option-icon" aria-hidden="true">☾</span><span>Modo escuro</span></button>
+            <button class="student-theme-option" type="button" data-student-theme="galaxy" aria-pressed="false"><span class="theme-option-icon" aria-hidden="true">✦</span><span>Galáxia</span></button>
+          </div>
         </section>
         <section class="student-setting-group notification-setting-group">
           <div><strong>Notificações do navegador</strong><p class="settings-note" id="notification-settings-status" role="status" aria-live="polite">Ative para receber avisos da escola neste navegador.</p></div>
