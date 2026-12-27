@@ -328,3 +328,168 @@ footer { display: flex; justify-content: space-between; align-items: center; pad
   cursor:pointer;
 }
 .custom-activity-submit:disabled { opacity:.65; cursor:wait; }
+
+
+/* Tema escolhido nas configurações do aluno: aplicado em jogos e atividades. */
+body[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #eee8f5;
+  --muted: #b8adca;
+  --line: #40364b;
+  --surface: #211d2a;
+  background: #15131d;
+  color: #eee8f5;
+}
+body[data-theme="dark"] .topbar,
+body[data-theme="dark"] .progress-strip,
+body[data-theme="dark"] .game-card,
+body[data-theme="dark"] .play-panel,
+body[data-theme="dark"] .custom-lesson,
+body[data-theme="dark"] .custom-menu-lesson,
+body[data-theme="dark"] .custom-activity-choice,
+body[data-theme="dark"] .custom-activity-panel,
+body[data-theme="dark"] footer {
+  background: #211d2a;
+  border-color: #40364b;
+  color: #eee8f5;
+}
+body[data-theme="dark"] .topbar nav,
+body[data-theme="dark"] .profile-pill,
+body[data-theme="dark"] .game-student-name,
+body[data-theme="dark"] .rank-block strong,
+body[data-theme="dark"] .streak-block strong,
+body[data-theme="dark"] .answer-block strong,
+body[data-theme="dark"] .activity-progress-heading,
+body[data-theme="dark"] .game-info strong,
+body[data-theme="dark"] .custom-menu-lesson-heading strong,
+body[data-theme="dark"] .custom-lesson h3,
+body[data-theme="dark"] .custom-play-empty h3,
+body[data-theme="dark"] .game-content h3,
+body[data-theme="dark"] .question-word {
+  color: #eee8f5;
+}
+body[data-theme="dark"] .game-info small,
+body[data-theme="dark"] .section-note,
+body[data-theme="dark"] .stage-label,
+body[data-theme="dark"] .stat-label,
+body[data-theme="dark"] .next-rank,
+body[data-theme="dark"] .activity-progress-count,
+body[data-theme="dark"] .custom-empty-note,
+body[data-theme="dark"] .custom-play-status,
+body[data-theme="dark"] .playing-label {
+  color: #b8adca;
+}
+body[data-theme="dark"] .option-button,
+body[data-theme="dark"] .answer-input,
+body[data-theme="dark"] .word-bank .word-chip,
+body[data-theme="dark"] .custom-task input,
+body[data-theme="dark"] .custom-task select,
+body[data-theme="dark"] .custom-game-card textarea,
+body[data-theme="dark"] .custom-word-row input,
+body[data-theme="dark"] .custom-crossword-cell {
+  background: #17141f;
+  border-color: #51445f;
+  color: #eee8f5;
+}
+body[data-theme="dark"] .phrase-target,
+body[data-theme="dark"] .custom-crossword-board {
+  background: #191622;
+  border-color: #51445f;
+}
+body[data-theme="dark"] .custom-game-card,
+body[data-theme="dark"] .custom-task,
+body[data-theme="dark"] .play-panel-top,
+body[data-theme="dark"] .custom-play-top {
+  border-color: #40364b;
+}
+body[data-theme="dark"] .custom-crossword-clue {
+  border-color: #51445f;
+}
+body[data-theme="dark"] .custom-crossword-clue input,
+body[data-theme="dark"] .custom-audio-speed select {
+  color: #eee8f5;
+  border-color: #51445f;
+  background: #17141f;
+}
+body[data-theme="dark"] .tip-card { background: #302638; color: #e6c18d; }
+body[data-theme="dark"] .activity-loading-screen { background: #15131dcc; }
+body[data-theme="dark"] .hero { background: #211a35; }
+body[data-theme="dark"] .hero::before { background: #34264e; }
+body[data-theme="dark"] .custom-lesson-tag { background: #382b4c; color: #d8c6ff; }
+
+body[data-background="galaxy"] {
+  background-color: #0d1020;
+  background-image:
+    radial-gradient(ellipse at 15% 10%, #53347a55 0, transparent 38%),
+    radial-gradient(ellipse at 85% 25%, #263f7950 0, transparent 36%),
+    radial-gradient(ellipse at 50% 90%, #45245c44 0, transparent 42%);
+  background-attachment: fixed;
+}
+body[data-background="galaxy"] .topbar,
+body[data-background="galaxy"] .progress-strip,
+body[data-background="galaxy"] .game-card,
+body[data-background="galaxy"] .play-panel,
+body[data-background="galaxy"] .custom-lesson,
+body[data-background="galaxy"] .custom-menu-lesson,
+body[data-background="galaxy"] .custom-activity-choice,
+body[data-background="galaxy"] .custom-activity-panel,
+body[data-background="galaxy"] footer {
+  background: #17172bdc;
+  border-color: #ffffff24;
+  color: #f2edff;
+  box-shadow: 0 12px 34px #05061155;
+  backdrop-filter: blur(12px);
+}
+body[data-background="galaxy"] .hero { background: linear-gradient(115deg,#211735,#172544); }
+body[data-background="galaxy"] .hero::before { background: #553b7655; }
+body[data-background="galaxy"] .topbar nav,
+body[data-background="galaxy"] .profile-pill,
+body[data-background="galaxy"] .game-student-name,
+body[data-background="galaxy"] .rank-block strong,
+body[data-background="galaxy"] .streak-block strong,
+body[data-background="galaxy"] .answer-block strong,
+body[data-background="galaxy"] .activity-progress-heading,
+body[data-background="galaxy"] .game-info strong,
+body[data-background="galaxy"] .custom-menu-lesson-heading strong,
+body[data-background="galaxy"] .custom-lesson h3,
+body[data-background="galaxy"] .custom-play-empty h3,
+body[data-background="galaxy"] .game-content h3,
+body[data-background="galaxy"] .question-word,
+body[data-background="galaxy"] footer {
+  color: #f2edff;
+}
+body[data-background="galaxy"] .game-info small,
+body[data-background="galaxy"] .section-note,
+body[data-background="galaxy"] .stage-label,
+body[data-background="galaxy"] .stat-label,
+body[data-background="galaxy"] .next-rank,
+body[data-background="galaxy"] .activity-progress-count,
+body[data-background="galaxy"] .custom-empty-note,
+body[data-background="galaxy"] .custom-play-status,
+body[data-background="galaxy"] .playing-label {
+  color: #c0b5dc;
+}
+body[data-background="galaxy"] .option-button,
+body[data-background="galaxy"] .answer-input,
+body[data-background="galaxy"] .word-bank .word-chip,
+body[data-background="galaxy"] .custom-task input,
+body[data-background="galaxy"] .custom-task select,
+body[data-background="galaxy"] .custom-game-card textarea,
+body[data-background="galaxy"] .custom-word-row input,
+body[data-background="galaxy"] .custom-crossword-cell,
+body[data-background="galaxy"] .custom-crossword-clue input,
+body[data-background="galaxy"] .custom-audio-speed select {
+  background: #111426;
+  border-color: #ffffff30;
+  color: #f2edff;
+}
+body[data-background="galaxy"] .phrase-target,
+body[data-background="galaxy"] .custom-crossword-board { background: #111426aa; border-color: #ffffff30; }
+body[data-background="galaxy"] .custom-game-card,
+body[data-background="galaxy"] .custom-task,
+body[data-background="galaxy"] .play-panel-top,
+body[data-background="galaxy"] .custom-play-top,
+body[data-background="galaxy"] .custom-crossword-clue { border-color: #ffffff25; }
+body[data-background="galaxy"] .tip-card { background: #332747; color: #f0d5a7; }
+body[data-background="galaxy"] .activity-loading-screen { background: #0d1020d9; }
+body[data-background="galaxy"] .custom-lesson-tag { background: #382c58; color: #e0d2ff; }
