@@ -769,8 +769,13 @@ function renderStudentNotice(index, animate = true) {
     const heading = document.getElementById('student-notice-heading');
     const eyebrow = document.getElementById('student-notice-eyebrow');
     if (heading) heading.textContent = isWordOfDay ? 'PALAVRA DO DIA' : (isBirthday ? 'FELIZ ANIVERSÁRIO' : 'AVISO');
-    if (eyebrow) eyebrow.textContent = isWordOfDay ? 'VOCABULÁRIO DIÁRIO' : (isBirthday ? 'UMA MENSAGEM ESPECIAL DA WISEMAN' : 'DATAS E COMUNICADOS');
-    document.getElementById('student-notice-type').textContent = isWordOfDay ? 'APRENDA UMA PALAVRA NOVA' : '';
+    if (eyebrow) {
+      eyebrow.textContent = isWordOfDay ? '' : (isBirthday ? 'UMA MENSAGEM ESPECIAL DA WISEMAN' : 'DATAS E COMUNICADOS');
+      eyebrow.hidden = isWordOfDay;
+    }
+    const noticeType = document.getElementById('student-notice-type');
+    noticeType.textContent = '';
+    noticeType.hidden = isWordOfDay;
     document.getElementById('student-notice-title').textContent = item.title || 'Aviso';
     document.getElementById('student-notice-body').textContent = item.body || '';
     dots.replaceChildren();
