@@ -1022,6 +1022,12 @@ class AppHandler(BaseHTTPRequestHandler):
                     db.execute("""DELETE FROM notifications
                         WHERE user_id=%s AND notification_type='word_of_day'
                         AND created_by='automatic-daily-word'""", (user["id"],))
+                # Devolve todos os avisos ativos do aluno junto com a Palavra do Dia.
+                rows = db.execute("""SELECT id,notification_type,title,body,target_url,created_at,read_at
+                    FROM notifications WHERE user_id=%s ORDER BY created_at DESC LIMIT 30""",
+                    (user["id"],)).fetchall()
+                db.execute("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=%s AND read_at=''", (user["id"],))
+                return self.send_json(200, {"notifications": [dict(row) for row in rows]})
             if path == "/api/notifications" and method in ("GET", "POST"):
                 staff = self.require_staff(db, user)
                 if not staff:
