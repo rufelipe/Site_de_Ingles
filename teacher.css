@@ -450,3 +450,11 @@ body[data-view="teacher"] .teacher-recommendation {
 .teacher-notification-history-actions{display:flex;align-items:center;gap:7px;flex-shrink:0}
 .teacher-notification-history-actions .teacher-icon-button{width:32px;height:32px}
 @media(max-width:520px){.teacher-notification-history-row{gap:8px}.teacher-notification-history-actions{gap:4px}}
+
+
+.teacher-notification-history-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.teacher-notification-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:7px 11px;border:1px solid #76529a;border-radius:8px;background:#30213e;color:#f4eaff;font:600 12px inherit;cursor:pointer}
+.teacher-notification-action:hover{background:#49305f;border-color:#b58add}
+.teacher-notification-action.delete{border-color:#8b4651;background:#3a2028;color:#ffdce0}
+.teacher-notification-action.delete:hover{background:#582a35}
+@media(max-width:520px){.teacher-notification-history-row{flex-wrap:wrap}.teacher-notification-history-actions{width:100%;justify-content:flex-end}.teacher-notification-action{min-height:32px;padding:6px 10px}}
