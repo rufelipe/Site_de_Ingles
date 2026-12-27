@@ -24,10 +24,20 @@ async function loadGameStudentProfile() {
       fetch('../api/auth/me', { credentials: 'same-origin' }),
       fetch('../api/settings', { credentials: 'same-origin' })
     ]);
+
+    // As preferências visuais são independentes do carregamento do perfil.
+    // Assim, a página mantém o tema escolhido mesmo se /auth/me falhar ou atrasar.
+    let settings = {};
+    if (settingsResult.ok) {
+      const payload = await settingsResult.json();
+      settings = payload.settings || {};
+      applyWisemanStudentTheme(settings);
+      try {
+        localStorage.setItem('english-school-student-settings', JSON.stringify(settings));
+      } catch { /* O tema já foi aplicado nesta página. */ }
+    }
     if (!meResult.ok) return;
     const me = await meResult.json();
-    const settings = settingsResult.ok ? (await settingsResult.json()).settings || {} : {};
-    applyWisemanStudentTheme(settings);
     const fullName = me.user?.name || me.user?.username || 'Aluno';
     const firstName = fullName.trim().split(/\s+/)[0] || 'Aluno';
     nameEl.textContent = firstName;
