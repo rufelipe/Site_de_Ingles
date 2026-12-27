@@ -11,7 +11,7 @@ import secrets
 import psycopg
 from psycopg.rows import dict_row
 import time
-from datetime import date
+from datetime import date, timedelta
 import uuid
 import zipfile
 import xml.etree.ElementTree as ET
@@ -988,25 +988,40 @@ class AppHandler(BaseHTTPRequestHandler):
             if path == "/api/notifications/inbox" and method == "GET":
                 if user["role"] != "student":
                     return self.send_json(403, {"error": "Área exclusiva do aluno."})
-                current_day = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 3 * 60 * 60))
+                sao_paulo_now = time.gmtime(time.time() - 3 * 60 * 60)
+                target_day = date(sao_paulo_now.tm_year, sao_paulo_now.tm_mon, sao_paulo_now.tm_mday)
+                # A Palavra do Dia expira às 23h59 no horário de São Paulo,
+                # independentemente da execução de um agendamento externo.
+                if sao_paulo_now.tm_hour == 23 and sao_paulo_now.tm_min >= 59:
+                    target_day += timedelta(days=1)
+                current_day = target_day.isoformat()
                 daily_word = db.execute("SELECT word,pronunciation,part_of_speech,translation,meaning,usage_context,example_sentence,example_translation,curiosities FROM daily_words WHERE word_date=%s", (current_day,)).fetchone()
+                # Remove do painel palavras automáticas de datas anteriores.
+                # O histórico em daily_words permanece intacto para evitar repetições.
                 if daily_word:
+                    db.execute("""DELETE FROM notifications
+                        WHERE user_id=%s AND notification_type='word_of_day'
+                        AND created_by='automatic-daily-word' AND title<>%s""",
+                        (user["id"], daily_word["word"]))
                     daily_body = (
-                        f"Pronúncia: {daily_word['pronunciation']} · {daily_word['part_of_speech'] if 'part_of_speech' in daily_word else ''}\n"
-                        f"Significado: {daily_word['meaning']}\n"
-                        f"Tradução: {daily_word['translation']}\n"
-                        f"Quando usar: {daily_word['usage_context']}\n"
-                        f"Exemplo: {daily_word['example_sentence']}\n"
-                        f"Tradução: {daily_word['example_translation']}\n"
+                        f"Pronúncia: {daily_word['pronunciation']} · {daily_word['part_of_speech'] if 'part_of_speech' in daily_word else ''}\\n"
+                        f"Significado: {daily_word['meaning']}\\n"
+                        f"Tradução: {daily_word['translation']}\\n"
+                        f"Quando usar: {daily_word['usage_context']}\\n"
+                        f"Exemplo: {daily_word['example_sentence']}\\n"
+                        f"Tradução: {daily_word['example_translation']}\\n"
                         f"Curiosidade: {daily_word['curiosities']}"
                     )
-                    existing_word_notice = db.execute("SELECT id FROM notifications WHERE user_id=%s AND notification_type='word_of_day' AND created_at::date=CURRENT_DATE LIMIT 1", (user["id"],)).fetchone()
+                    existing_word_notice = db.execute("""SELECT id FROM notifications
+                        WHERE user_id=%s AND notification_type='word_of_day'
+                        AND created_by='automatic-daily-word' AND title=%s LIMIT 1""",
+                        (user["id"], daily_word["word"])).fetchone()
                     if not existing_word_notice:
                         create_user_notification(db, user["id"], "word_of_day", daily_word["word"], daily_body, "/", "automatic-daily-word")
-                rows = db.execute("""SELECT id,notification_type,title,body,target_url,created_at,read_at
-                    FROM notifications WHERE user_id=%s ORDER BY created_at DESC LIMIT 30""", (user["id"],)).fetchall()
-                db.execute("UPDATE notifications SET read_at=CURRENT_TIMESTAMP WHERE user_id=%s AND read_at=''", (user["id"],))
-                return self.send_json(200, {"notifications": [dict(row) for row in rows]})
+                else:
+                    db.execute("""DELETE FROM notifications
+                        WHERE user_id=%s AND notification_type='word_of_day'
+                        AND created_by='automatic-daily-word'""", (user["id"],))
             if path == "/api/notifications" and method in ("GET", "POST"):
                 staff = self.require_staff(db, user)
                 if not staff:
