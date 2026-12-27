@@ -184,7 +184,22 @@ def publish_student_birthday_greetings(db, today):
         print("Felicitação de aniversário publicada para:", student["name"])
 
 
+def cleanup_previous_daily_word(db):
+    """Remove a Palavra do Dia publicada para os alunos; mantém o histórico para evitar repetições."""
+    deleted = db.execute(
+        "DELETE FROM notifications WHERE notification_type='word_of_day' AND created_by='automatic-daily-word'"
+    ).rowcount
+    print(f"Palavra do Dia anterior removida do painel de alunos; notificações removidas: {deleted}")
+
+
 def main():
+    if "--cleanup" in sys.argv[1:]:
+        with app.connect() as db:
+            ensure_schema(db)
+            cleanup_previous_daily_word(db)
+            db.commit()
+        return
+
     today = datetime.now(ZoneInfo("America/Sao_Paulo")).date()
     with app.connect() as db:
         ensure_schema(db)
