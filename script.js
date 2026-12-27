@@ -944,7 +944,7 @@ studentThemeButtons.forEach((button) => {
 
 document.getElementById('save-profile-settings').addEventListener('click', async () => {
   const preferences = {
-    color: '#8e58cc',
+    color: (JSON.parse(localStorage.getItem(settingsKey) || '{}').color || '#8e58cc'),
     theme: selectedStudentTheme,
     appearance: selectedStudentTheme === 'light' ? 'light' : 'dark',
     background: selectedStudentTheme === 'galaxy' ? 'galaxy' : 'default',
