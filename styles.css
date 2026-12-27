@@ -3574,3 +3574,23 @@ body[data-view="dashboard"][data-theme="dark"] .student-notes-editor {
 body[data-view="dashboard"][data-theme="light"] {
   color-scheme:light!important;
 }
+
+
+/* Palavra do Dia: hierarquia mais discreta e mais espaço para a explicação. */
+.notice-board-header h2 {
+  font-size: clamp(17px, 1.7vw, 20px);
+  letter-spacing: .015em;
+}
+.notice-slide.is-word-of-day h3 {
+  font-size: clamp(14px, 1.55vw, 18px);
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+.notice-slide.is-word-of-day .notice-type {
+  display: none;
+}
+.notice-slide.is-word-of-day > p:last-child {
+  -webkit-line-clamp: 5;
+  font-size: 13px;
+  line-height: 1.5;
+}
